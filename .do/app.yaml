@@ -30,7 +30,7 @@ jobs:
       branch: cursor/oswal-service-crm-5f17
       deploy_on_push: true
     dockerfile_path: Dockerfile
-    run_command: node scripts/migrate.mjs && node scripts/bootstrap.mjs
+    run_command: sh -c "node scripts/migrate.mjs && node scripts/bootstrap.mjs"
     instance_size_slug: apps-s-1vcpu-1gb
     instance_count: 1
 
