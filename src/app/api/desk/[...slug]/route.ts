@@ -267,7 +267,7 @@ async function route(method: string, slug: string[], req: Request) {
     const asset = serialNorm.length >= 3
       ? await prisma.asset.findFirst({
           where: { serialNorm },
-          select: { productId: true, productName: true, installedAt: true, companyId: true, product: { select: { categoryId: true, name: true } } },
+          select: { productId: true, productName: true, installedAt: true, companyId: true, warrantyUntil: true, product: { select: { categoryId: true, name: true } } },
         })
       : null;
     const lastSerial = serial
@@ -288,6 +288,7 @@ async function route(method: string, slug: string[], req: Request) {
         purchaseDate: lastSerial?.purchaseDate ?? (asset?.installedAt ? asset.installedAt.toISOString().slice(0, 10) : null),
         productName: asset?.product?.name ?? asset?.productName ?? lastSerial?.productDetails ?? null,
         companyId: asset?.companyId ?? lastSerial?.companyId ?? null,
+        warrantyUntil: asset?.warrantyUntil ? asset.warrantyUntil.toISOString() : null,
       } : null,
     });
   }

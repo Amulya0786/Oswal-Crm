@@ -81,7 +81,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           </section>
           <section className="panel detail-card" style={{ marginTop: 12 }}>
             <h2>Product &amp; Warranty</h2>
-            <p>{complaint.natureText}<br />{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : complaint.productDetails}<br />Serial {complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.serialUnavailableReason ?? "not captured"})` : "—")} · Brand {complaint.brandName ?? "—"}</p>
+            <p>{complaint.natureText}<br />{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : complaint.productDetails}<br />Serial {complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.missingSerialReason ?? complaint.serialUnavailableReason ?? "not captured"})` : "—")} · Brand {complaint.brandName ?? "—"}</p>
             {complaint.asset && <p className="muted">{coverStatus(complaint.asset).warranty} · {coverStatus(complaint.asset).amc}</p>}
             {complaint.missingSerialReason && <p>Closed without a serial: {complaint.missingSerialReason}</p>}
             <p>Booked {formatWhen(complaint.bookDate)} by {complaint.callBy}. Schedule {formatWhen(complaint.scheduleDate)}.</p>
@@ -89,7 +89,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           </section>
           <section className="panel detail-card" style={{ marginTop: 12 }}>
             <h2>Govt Portal SLA Guard</h2>
-            <p>Portal {portalLabel(complaint.portal)} · Portal no {complaint.portalNo ?? "—"} · Portal status {complaint.portalStatus ?? "—"} · Internal status {labelOf(STATUSES, complaint.status)}</p>
+            <p>Portal {portalLabel(complaint.portal)} · Portal no {complaint.portalNo || complaint.msedclRequestNo || complaint.saralId || "—"} · Portal status {complaint.portalStatus || complaint.msedclStatus || "—"} · Internal status {labelOf(STATUSES, complaint.status)}</p>
             <p>{age} days elapsed{penalty ? ` · ₹${penalty.penaltyRupees} penalty accrued · SLA ${penalty.remainingDays} days left` : ""}</p>
             {penalty?.badges.length ? <p>{penalty.badges.map((badge) => <span className="pill penalty" key={badge}>{badge}</span>)}</p> : <p><span className="pill good">On track</span></p>}
             {mismatch && <p className="banner">Portal Closure Pending / Mismatch. The desk has closed this ticket and the portal has not.</p>}

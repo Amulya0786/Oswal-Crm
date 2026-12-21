@@ -136,6 +136,19 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     stateId = district?.stateId ?? null;
   }
   if (!districtId || !stateId) throw new HttpError(400, "Add the district, or a pincode we already know");
+  if (pincode) {
+    const { lookupPincode } = await import("./pincode");
+    const hit = await lookupPincode(pincode);
+    if (hit) {
+      const [stateRow, districtRow] = await Promise.all([
+        prisma.state.findUnique({ where: { id: stateId } }),
+        prisma.district.findUnique({ where: { id: districtId } }),
+      ]);
+      if (stateRow && districtRow && (stateRow.name.toLowerCase() !== hit.state.toLowerCase() || districtRow.name.toLowerCase() !== hit.district.toLowerCase())) {
+        throw new HttpError(400, "Pincode does not match the selected State and District");
+      }
+    }
+  }
 
   const [state, district, area, product, brand, nature, category] = await Promise.all([
     prisma.state.findUnique({ where: { id: stateId } }),
@@ -288,6 +301,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         serialNorm: serial.serial,
         serialPending: serial.pending,
         serialUnavailableReason: serial.reason,
+        missingSerialReason: serial.reason,
         capacityLabel,
         channel: channelFor(input.callType),
         excludeFromMis: Boolean(user?.isTest || customer.isTest),

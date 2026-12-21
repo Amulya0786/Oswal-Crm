@@ -46,7 +46,7 @@ export const MASTER_DEFS: MasterDef[] = [
   {
     key: "customers", title: "Customer", group: "People", model: "customer", companyScoped: true, search: ["name", "phone"], orderBy: "name",
     include: { company: true, district: true, state: true },
-    fields: [select("companyId", "Company", "companies", true), text("name", "Name", true), text("phone", "Mobile", true), text("address", "Address"), select("stateId", "State", "states"), select("districtId", "District", "districts"), text("pincode", "Pincode"), text("email", "Email")],
+    fields: [select("companyId", "Company", "companies", true), text("name", "Name", true), text("phone", "Mobile", true), text("address", "Address"), select("stateId", "State", "states"), select("districtId", "District", "districts"), text("pincode", "Pincode")],
     present: (row) => ({ Company: row.company?.shortName ?? "", Name: row.name, Mobile: row.phone, District: row.district?.name ?? "", State: row.state?.name ?? "" }),
   },
   {
@@ -125,6 +125,19 @@ export async function saveMaster(user: SessionUser, def: MasterDef, input: Recor
     if (field.required && (data[field.key] == null || data[field.key] === "")) throw new HttpError(400, `${field.label} is required`);
   }
   if (def.key === "customers" && typeof data.phone === "string") data.phone = normalizePhone(data.phone);
+  if ((def.key === "customers" || def.key === "engineers") && typeof data.pincode === "string" && /^[1-9]\d{5}$/.test(data.pincode)) {
+    const { lookupPincode } = await import("./pincode");
+    const hit = await lookupPincode(data.pincode);
+    if (hit && data.stateId && data.districtId) {
+      const [stateRow, districtRow] = await Promise.all([
+        prisma.state.findUnique({ where: { id: String(data.stateId) } }),
+        prisma.district.findUnique({ where: { id: String(data.districtId) } }),
+      ]);
+      if (stateRow && districtRow && (stateRow.name.toLowerCase() !== hit.state.toLowerCase() || districtRow.name.toLowerCase() !== hit.district.toLowerCase())) {
+        throw new HttpError(400, "Pincode does not match the selected State and District");
+      }
+    }
+  }
   if (def.key === "engineers" && !data.kind) data.kind = "ENGINEER";
   try {
     const saved = id ? await model(def.model).update({ where: { id }, data }) : await model(def.model).create({ data });

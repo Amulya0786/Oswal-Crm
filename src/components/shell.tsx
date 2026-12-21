@@ -127,7 +127,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   })).filter((group) => group.items.length);
 
   useEffect(() => {
-    setCollapsed(window.localStorage.getItem("oswal-sidebar") === "collapsed");
+    setCollapsed(false);
     const saved = window.localStorage.getItem("oswal-lang");
     if (saved === "hi" || saved === "en") {
       setLang(saved);
@@ -227,12 +227,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
     <div className={`app ${collapsed ? "collapsed" : ""} ${navOpen ? "nav-open" : ""}`}>
       <header className="topband">
         <div className="topband-row">
-          <button type="button" className="icon-btn sl-burger" aria-label="Menu" onClick={() => {
-            if (window.matchMedia("(max-width: 900px)").matches) { setNavOpen((value) => !value); return; }
-            const next = !collapsed;
-            setCollapsed(next);
-            window.localStorage.setItem("oswal-sidebar", next ? "collapsed" : "open");
-          }}><PanelLeft size={18} /></button>
+          <button type="button" className="icon-btn sl-burger" aria-label="Menu" onClick={() => setNavOpen((value) => !value)}><PanelLeft size={18} /></button>
           <Link href="/" className="sl-header-logo" aria-label="Oswal"><BrandLogo company={logo} /></Link>
           <input
             className="global-search"

@@ -17,6 +17,19 @@ body, .app, .main { background: #f8fafc; color: #0f172a; }
 .mono { font-variant-numeric: tabular-nums; }
 
 .sync-bar { position: sticky; top: 0; z-index: 3; }
+@media (min-width: 901px) { .sl-burger { display: none; } }
+.book-workspace { display: grid; gap: 16px; padding-bottom: 88px; }
+.book-intake, .book-success, .book-sticky { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+.book-intake input { flex: 1; min-width: 240px; min-height: 40px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; }
+.book-layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(260px, 3fr); gap: 16px; align-items: start; }
+.book-main, .book-side { display: grid; gap: 16px; }
+.book-side { position: sticky; top: 12px; }
+.book-sticky { position: sticky; bottom: 0; justify-content: flex-end; grid-column: 1 / -1; }
+.fault-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.parser-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: grid; place-items: center; z-index: 20; padding: 16px; }
+.parser-modal .book-card { width: min(640px, 100%); }
+.parser-modal textarea { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; }
+@media (max-width: 980px) { .book-layout { grid-template-columns: 1fr; } .book-side { position: static; } }
 .workspace { grid-template-columns: 232px minmax(0, 1fr); }
 .app.collapsed .workspace { grid-template-columns: 76px minmax(0, 1fr); }
 .sidebar {

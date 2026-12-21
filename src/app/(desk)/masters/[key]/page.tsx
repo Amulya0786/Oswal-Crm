@@ -71,7 +71,15 @@ export default function MasterDetailPage() {
             {data.fields.map((field: any) => (
               <label key={field.key} className="field span-4"><span className="field-label">{field.label}{field.required ? <span className="req"> *</span> : null}</span>
                 {field.type === "select" ? (
-                  <select name={field.key} defaultValue={editing.raw?.[field.key] ?? ""}>
+                  <select name={field.key} defaultValue={editing.raw?.[field.key] ?? ""} onChange={(event) => {
+                    if (field.key !== "stateId" && field.key !== "districtId") return;
+                    const form = event.currentTarget.form;
+                    const pin = form?.elements.namedItem("pincode") as HTMLInputElement | null;
+                    if (pin?.value) {
+                      pin.value = "";
+                      pin.placeholder = field.key === "stateId" ? "Pincode cleared because State changed" : "Pincode cleared because District changed";
+                    }
+                  }}>
                     <option value="">—</option>
                     {(data.options[field.optionsKey] ?? []).map((option: { value: string; label: string }) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>

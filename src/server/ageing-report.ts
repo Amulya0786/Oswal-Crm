@@ -62,7 +62,7 @@ export async function loadAgeingReport(now = new Date()) {
   `;
   const older = await prisma.$queryRaw<AgeingOldRow[]>`
     SELECT c."ticketNo", c."customerName", c."stateName", COALESCE(co."shortName", 'Unknown') AS partner,
-      c.portal, c."portalNo", c.status, c."bookDate"
+      c.portal, COALESCE(c."portalNo", c."msedclRequestNo", c."saralId") AS "portalNo", c.status, c."bookDate"
     FROM "Complaint" c
     LEFT JOIN "Company" co ON co.id = c."companyId"
     WHERE ${PENDING} AND c."bookDate" < ${start30}
