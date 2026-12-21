@@ -5,6 +5,7 @@ import { ACTIVE } from "./scope";
 import type { ComplaintFilters, SessionUser } from "@/lib/types";
 import { CALL_TYPES, labelOf } from "@/lib/labels";
 import { ageDays, kolkataMonthStart, kolkataNextMonthStart, kolkataTodayStart, kolkataYmd, midnightShift, shiftYmd } from "@/lib/time";
+import { assessPortalPenalty, type PortalRule } from "@/lib/portal-penalty";
 import { assessSla } from "@/lib/sla";
 import { displayPhone } from "@/lib/mask";
 import { forget, remember } from "./memory-cache";
@@ -41,7 +42,11 @@ export async function loadRiskContext(now = new Date()): Promise<RiskContext> {
     for (const row of histRows) if (row.hours != null) hist[row.call] = Number(row.hours);
     return { loadIds, loadCounts, hist };
   });
-  return { now, ...snapshot };
+  const portalRules = await remember("portal-rules", "all", COUNT_TTL_MS, async () => {
+    const { loadPortalRules } = await import("./portal-monitor");
+    return loadPortalRules();
+  });
+  return { now, ...snapshot, portalRules };
 }
 
 export function clearSignalCache() {
@@ -100,6 +105,7 @@ export type ListRow = {
   saralId: string | null;
   portal: string | null;
   portalNo: string | null;
+  penaltyBadges: string[];
   ageDays: number;
   slaBreached: boolean;
   slaRisk: boolean;
@@ -145,6 +151,7 @@ function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Ma
     saralId: row.saralId,
     portal: row.portal,
     portalNo: row.portalNo,
+    penaltyBadges: assessPortalPenalty({ portal: row.portal, stateName: row.stateName, status: row.status, bookDate: new Date(row.bookDate), now: ctx.now, rules: ctx.portalRules ?? [] })?.badges ?? [],
     ageDays: ageDays(new Date(row.bookDate), end),
     slaBreached: signal.breached,
     slaRisk: signal.risk,

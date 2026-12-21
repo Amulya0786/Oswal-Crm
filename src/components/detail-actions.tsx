@@ -32,18 +32,18 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
   }
 
   return (
-    <div className="stack">
-      <div className="chips">
-        {can.assign && <button className="chip" onClick={() => setPanel("assign")}>Assign</button>}
-        {can.hold && <button className="chip" onClick={() => setPanel("hold")}>Hold</button>}
-        {can.close && <button className="chip" onClick={() => setPanel("close")}>Close</button>}
-        {can.happy && <button className="chip" onClick={() => setPanel("happy")}>Happy calling</button>}
-        {can.cancel && <button className="chip" onClick={() => setPanel("cancel")}>Cancel</button>}
-        {can.reopen && <button className="chip" onClick={() => send({ action: "reopen" })}>Reopen</button>}
-        {can.note && <button className="chip" onClick={() => setPanel("note")}>Note</button>}
-        <button className="chip" onClick={() => setPanel("portal")}>Portal</button>
-        {canApprove && complaint.status === "PENDING_CLOSURE" && <button className="chip" onClick={() => setPanel("approve")}>Approve closure</button>}
-        {canApprove && complaint.status === "PENDING_CLOSURE" && <button className="chip" onClick={() => setPanel("reject")}>Reject closure</button>}
+    <div className="stack detail-actions">
+      <div className="action-bar">
+        {can.assign && <button type="button" className="btn line" onClick={() => setPanel("assign")}>Assign</button>}
+        {can.hold && <button type="button" className="btn line" onClick={() => setPanel("hold")}>Hold</button>}
+        {can.close && <button type="button" className="btn line" onClick={() => setPanel("close")}>Close</button>}
+        {can.happy && <button type="button" className="btn line" onClick={() => setPanel("happy")}>Happy calling</button>}
+        {can.cancel && <button type="button" className="btn line" onClick={() => setPanel("cancel")}>Cancel</button>}
+        {can.reopen && <button type="button" className="btn line" onClick={() => send({ action: "reopen" })}>Reopen</button>}
+        {can.note && <button type="button" className="btn line" onClick={() => setPanel("note")}>Note</button>}
+        <button type="button" className="btn line" onClick={() => setPanel("portal")}>Portal</button>
+        {canApprove && complaint.status === "PENDING_CLOSURE" && <button type="button" className="btn" onClick={() => setPanel("approve")}>Approve closure</button>}
+        {canApprove && complaint.status === "PENDING_CLOSURE" && <button type="button" className="btn line" onClick={() => setPanel("reject")}>Reject closure</button>}
       </div>
       {portalTicket && <p className="muted">This is a portal ticket. Closing from the desk sends it for manager approval. The technician must close it with a photo, GPS within 100 m, and the farmer OTP.</p>}
       {error && <div className="banner bad">{error}</div>}

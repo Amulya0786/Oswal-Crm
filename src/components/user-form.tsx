@@ -5,7 +5,7 @@ import { ROLE_LABEL } from "@/lib/labels";
 
 export function UserForm({ companies, states, districts, brands }: { companies: { id: string; shortName: string }[]; states: { id: string; name: string }[]; districts: { id: string; name: string }[]; brands: { id: string; name: string }[] }) {
   return (
-    <form className="panel stack" onSubmit={async (event) => {
+    <form className="book-card" onSubmit={async (event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       const response = await fetch("/api/desk/users", {
@@ -26,13 +26,13 @@ export function UserForm({ companies, states, districts, brands }: { companies: 
       if (response.ok) window.location.reload();
       else alert((await response.json()).error);
     }}>
-      <h2>Create user</h2>
-      <div className="filters">
+      <header className="book-card-head"><span>+</span><div><h2>Create user</h2><p>Name, login, and the desk role.</p></div></header>
+      <div className="filter-grid">
         <label className="stack">Name<input name="name" aria-label="Name" required /></label>
         <label className="stack">Email<input name="email" type="email" aria-label="Email" required /></label>
         <label className="stack">Password<input name="password" type="password" aria-label="Password" required /></label>
         <label className="stack">Mobile<input name="phone" aria-label="Mobile" /></label>
-        <select name="role">{ROLES.filter((role) => role !== "DEALER").map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}</select>
+        <label className="stack">Role<select name="role">{ROLES.filter((role) => role !== "DEALER").map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}</select></label>
       </div>
       <div className="filters">
         {companies.map((company) => <label key={company.id} className="chip"><input type="checkbox" name="companyIds" value={company.id} /> {company.shortName}</label>)}

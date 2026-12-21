@@ -201,9 +201,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
 
   const districtName = districts.find((row) => row.id === districtId)?.name;
   const productName = products.find((row) => row.id === productId)?.name;
-  const steps = ["Customer", "Address", "Product", "Complaint", "Review"];
   return (
-    <form action={onSubmit} className="book-layout">
+    <form action={onSubmit} className="book-pro">
       {ticketNo && (
         <section className="panel stack">
           <h2>Complaint saved</h2>
@@ -212,22 +211,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
           <a className="btn" href={`/complaints/${ticketNo}`}>Open the complaint</a>
         </section>
       )}
-      <div className="stack">
-      <div className="filters">
-        <button type="button" className={split ? "btn line" : "btn"} onClick={() => setSplit(false)}>Steps</button>
-        <button type="button" className={split ? "btn" : "btn line"} onClick={() => setSplit(true)}>One screen</button>
-      </div>
-      <nav className="step-tabs" aria-label="Booking steps" hidden={split}>
-        {steps.map((label, index) => <span key={label} className={step === index + 1 ? "on" : ""}>{index + 1} {label}</span>)}
-      </nav>
-      <div className="chips">
-        {companies.map((company) => (
-          <button type="button" key={company.id} className={`chip ${companyId === company.id ? "on" : ""}`} onClick={() => setCompanyId(company.id)}>{company.shortName}</button>
-        ))}
-      </div>
-      <div className={split ? "book-split" : ""}>
-      <section className="panel stack form-section" data-side="left" hidden={!split && step !== 1}>
-        <p className="section-label">Customer</p>
+      <section className="book-card">
+        <header className="book-card-head"><span>1</span><div><h2>Customer and location</h2><p>Who called, and where the product is installed.</p></div></header>
         <div className="book-grid">
           <label className="field span-4"><span className="field-label">Mobile <span className="req">*</span></span><input name="phone" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required /></label>
           <label className="field span-4"><span className="field-label">Alternate mobile</span><input name="altPhone" inputMode="numeric" maxLength={10} /></label>
@@ -277,14 +262,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
             <input value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} placeholder="Reason" />
           </div>
         )}
-        <div className="step-bar">
-          <span />
-          <button type="button" className="btn" disabled={!/^[6-9]\d{9}$/.test(phone) || customerName.trim().length < 2} onClick={() => setStep(2)}>Next</button>
-        </div>
-      </section>
-      <section className="panel stack form-section" data-side="left" hidden={!split && step !== 2}>
-        <p className="section-label">Address</p>
-        <div className="book-grid">
+        <div className="book-grid book-grid-follow">
           <label className="field span-12"><span className="field-label">Address</span><input name="address" defaultValue={customer?.address ?? ""} key={`${customer?.id ?? "new"}-address`} /></label>
           <label className="field span-4"><span className="field-label">State</span><select aria-label="State" value={stateId} onChange={(event) => { setStateId(event.target.value); setDistrictId(""); setTehsilId(""); }}>
             <option value="">State</option>
@@ -318,86 +296,54 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
             }
           }} /></label>
         </div>
-        <div className="step-bar">
-          <button type="button" className="btn line" onClick={() => setStep(1)}>Back</button>
-          <button type="button" className="btn" disabled={!districtId || !/^[1-9]\d{5}$/.test(pincode)} onClick={() => setStep(3)}>Next</button>
-        </div>
       </section>
-      <section className="panel stack form-section" data-side="right" hidden={!split && step !== 3}>
-        <p className="section-label">Product</p>
+      <section className="book-card">
+        <header className="book-card-head"><span>2</span><div><h2>Product and government portal</h2><p>Product, portal, Saral, and the portal ticket number.</p></div></header>
         <div className="book-grid">
+          <label className="field span-4"><span className="field-label">Company</span><select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Category</span><select value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
             <option value="">Product category</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select></label>
           <label className="field span-4"><span className="field-label">Product</span><select value={productId} onChange={(event) => chooseProduct(event.target.value)}><option value="">Product</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Brand</span><select name="brandId" defaultValue=""><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
-          <label className="field span-8"><span className="field-label">Product name</span><input name="productDetails" /></label>
+          <label className="field span-4"><span className="field-label">Product name</span><input name="productDetails" /></label>
           <label className="field span-4"><span className="field-label">Purchase date</span><input name="purchaseDate" placeholder="dd/mm/yyyy" /></label>
-        </div>
-        <div className="step-bar">
-          <button type="button" className="btn line" onClick={() => setStep(2)}>Back</button>
-          <button type="button" className="btn" onClick={() => setStep(4)}>Next</button>
+          <label className="field span-4"><span className="field-label">Portal</span><select name="portal" defaultValue=""><option value="">Not set</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="field span-4"><span className="field-label">Portal ticket no.</span><input name="portalNo" /></label>
+          <label className="field span-4"><span className="field-label">Saral / beneficiary id</span><input name="saralId" /></label>
+          <label className="field span-4"><span className="field-label">MSEDCL request no.</span><input name="msedclRequestNo" /></label>
+          <label className="field span-4"><span className="field-label">Portal status</span><input name="portalStatus" /></label>
+          <label className="field span-4"><span className="field-label">Scheme</span><input name="schemeName" /></label>
+          <label className="field span-4"><span className="field-label">Sub-type</span><input name="subType" /></label>
+          <label className="field span-4"><span className="field-label">MSEDCL status</span><input name="msedclStatus" /></label>
+          <label className="field span-4"><span className="field-label">Request subtype</span><input name="requestSubtype" /></label>
+          <label className="field span-4"><span className="field-label">MSEDCL consumer no.</span><input name="msedclConsumerNo" /></label>
+          <label className="field span-4"><span className="field-label">Subdivision</span><input name="msedclSubdivision" /></label>
         </div>
       </section>
-      <section className="panel stack form-section" data-side="right" hidden={!split && step !== 4}>
-        <p className="section-label">Complaint</p>
-        <div className="chips">
-          {CALL_TYPES.map((type) => <button type="button" key={type.id} className={`chip ${callType === type.id ? "on" : ""}`} onClick={() => setCallType(type.id)}>{type.label}</button>)}
-        </div>
+      <section className="book-card">
+        <header className="book-card-head"><span>3</span><div><h2>Complaint and issue</h2><p>Call type, nature of complaint, and remarks.</p></div></header>
         <div className="book-grid">
+          <label className="field span-4"><span className="field-label">Call type <span className="req">*</span></span><select value={callType} onChange={(event) => setCallType(event.target.value)}>{CALL_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Nature of complaint <span className="req">*</span></span><select name="natureId" defaultValue=""><option value="">Nature of complaint</option>{(options.issues as Option[]).map((issue) => <option key={issue.id} value={issue.id}>{issue.name}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Priority</span><select name="priority" defaultValue="NORMAL">{PRIORITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Source</span><select name="source" defaultValue="CALL">{SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Schedule date</span><input name="scheduleDate" placeholder="dd/mm/yyyy" inputMode="numeric" /></label>
-          <label className="field span-12"><span className="field-label">Remarks</span><input name="natureText" /></label>
-        </div>
-        <div className="filters">
-          <label className="stack">Portal<select name="portal" defaultValue=""><option value="">Not set</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="stack">Portal complaint no<input name="portalNo" /></label>
-          <label className="stack">Saral / beneficiary id<input name="saralId" /></label>
-          <label className="stack">MSEDCL request no<input name="msedclRequestNo" /></label>
-        </div>
-        <details>
-          <summary>Scheme and more</summary>
-          <div className="filters">
-            <label className="stack">Portal status<input name="portalStatus" /></label>
-            <label className="stack">Sub-type<input name="subType" /></label>
-            <label className="stack">Scheme<input name="schemeName" /></label>
-            <label className="stack">MSEDCL status<input name="msedclStatus" /></label>
-            <label className="stack">Request subtype<input name="requestSubtype" /></label>
-            <label className="stack">MSEDCL consumer no<input name="msedclConsumerNo" /></label>
-            <label className="stack">Subdivision<input name="msedclSubdivision" /></label>
-          </div>
-        </details>
-        <div className="step-bar">
-          <button type="button" className="btn line" onClick={() => setStep(3)}>Back</button>
-          <button type="button" className="btn" onClick={() => setStep(5)}>Next</button>
+          <label className="field span-8"><span className="field-label">Remarks</span><input name="natureText" /></label>
         </div>
       </section>
-      <section className="panel form-section" hidden={!split && step !== 5}>
-        <p className="section-label">Review</p>
-        <p>{customerName || "Customer"} · {phone}</p>
-        <p>{districtName || "Location"}{pincode ? ` · ${pincode}` : ""}</p>
-        <p>{productName || "Product"} · {CALL_TYPES.find((type) => type.id === callType)?.label}</p>
-        <p>Assignment happens after this complaint is saved.</p>
-        <div className="step-bar">
-          {!split && <button type="button" className="btn line" onClick={() => setStep(4)}>Back</button>}
-          <button className="btn" disabled={pending}>{pending ? "Booking…" : "Submit"}</button>
-          <button type="button" className="btn line" onClick={() => window.location.reload()}>Reset</button>
+      <section className="book-card">
+        <header className="book-card-head"><span>4</span><div><h2>Assignment and priority</h2><p>The state head assigns a technician after the complaint is saved.</p></div></header>
+        <div className="book-grid">
+          <label className="field span-4"><span className="field-label">Priority</span><select name="priority" defaultValue="NORMAL">{PRIORITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <div className="field span-8"><span className="field-label">Assignment</span><p className="book-note">{suggested ? `Suggested later: ${suggested.name}` : "Unassigned until a state head confirms."} {customerName || "Customer"} · {districtName || "Location"}{pincode ? ` · ${pincode}` : ""} · {productName || "Product"}</p></div>
         </div>
-      </section>
-      </div>
-      </div>
-      <aside className="submit-bar panel">
-        <p className="kicker">Summary</p>
-        <p><b>{customerName || customer?.name || "New customer"}</b></p>
-        <p className="mono">{phone || "Mobile"}</p>
-        <p>{districtName || "Location"}{pincode ? ` · ${pincode}` : ""}</p>
-        <p>{productName || "Product"} · {CALL_TYPES.find((type) => type.id === callType)?.label}</p>
-        <p className="muted">Unassigned until a state head confirms</p>
         {error && <div className="banner bad">{error}</div>}
-      </aside>
+      </section>
+      <div className="book-actions">
+        <button type="button" className="btn line" onClick={() => window.location.reload()}>Reset</button>
+        <button className="btn" disabled={pending}>{pending ? "Booking…" : "Submit"}</button>
+      </div>
     </form>
   );
 }

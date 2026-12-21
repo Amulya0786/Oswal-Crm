@@ -6,6 +6,10 @@ import { prisma } from "@/server/db";
 import { DetailActions } from "@/components/detail-actions";
 import { labelOf, CALL_TYPES, STATUSES, PRIORITIES, statusClass } from "@/lib/labels";
 import { isPortalTicket, portalLabel } from "@/lib/portal";
+import { assessPortalPenalty } from "@/lib/portal-penalty";
+import { missingPortalProof, portalMismatch } from "@/lib/portal-reconcile";
+import { loadPortalRules } from "@/server/portal-monitor";
+import { PortalProof } from "@/components/portal-proof";
 import { placeImageSlots } from "@/lib/image-slots";
 import { ImageGrid } from "@/components/image-grid";
 import { ageDays, formatDay, formatWhen } from "@/lib/time";
@@ -29,6 +33,14 @@ export default async function ComplaintDetail({ params, searchParams }: { params
     prisma.checkItem.findMany({ orderBy: { sort: "asc" } }),
   ]);
   const age = ageDays(complaint.bookDate, complaint.closedAt ?? new Date());
+  const rules = await loadPortalRules();
+  const penalty = assessPortalPenalty({ portal: complaint.portal, stateName: complaint.stateName, status: complaint.status, bookDate: complaint.bookDate, rules });
+  const mismatch = portalMismatch(complaint);
+  const missingProof = isPortalTicket(complaint.portal) ? missingPortalProof(complaint.media.map((file) => file.kind)) : [];
+  if (complaint.msedclVideoUrl) {
+    const videoAt = missingProof.indexOf("site video");
+    if (videoAt >= 0) missingProof.splice(videoAt, 1);
+  }
   return (
     <div>
       {sp.new && <div className="banner">Booked. Comp. No is {complaint.ticketNo}.</div>}
@@ -48,23 +60,25 @@ export default async function ComplaintDetail({ params, searchParams }: { params
         <Link className="btn line" href="/complaints">Back to list</Link>
       </div>
       <div className="docket">
-        <section className="panel">
-          <h2>Customer</h2>
+        <section className="panel detail-card">
+          <h2>Summary</h2>
           <p><b>{complaint.customerId ? <Link href={`/customers/${complaint.customerId}`}>{complaint.customerName}</Link> : complaint.customerName}</b> <NameReviewChip name={complaint.customerName} /><br />{complaint.phone}<br />{complaint.address}</p>
           <p>{complaint.areaName} · {complaint.districtName} · {complaint.stateName} · {complaint.pincode}</p>
           <h2>Complaint</h2>
           <p>{complaint.natureText}<br />{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : complaint.productDetails}<br />Serial {complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.serialUnavailableReason ?? "not captured"})` : "—")} · Brand {complaint.brandName ?? "—"}</p>
           {complaint.asset && <p className="muted">{coverStatus(complaint.asset).warranty} · {coverStatus(complaint.asset).amc}</p>}
           {complaint.missingSerialReason && <p>Closed without a serial: {complaint.missingSerialReason}</p>}
-          <p>Portal {portalLabel(complaint.portal)} · Portal no {complaint.portalNo ?? "—"} · Portal status {complaint.portalStatus ?? "—"}</p>
+          <p>Portal {portalLabel(complaint.portal)} · Portal no {complaint.portalNo ?? "—"} · Portal status {complaint.portalStatus ?? "—"} · Internal status {labelOf(STATUSES, complaint.status)}</p>
+          {penalty?.badges.length ? <p>{penalty.badges.join(" · ")} · SLA {penalty.remainingDays} days left</p> : null}
+          {mismatch && <p className="banner">Portal Closure Pending / Mismatch. The desk has closed this ticket and the portal has not.</p>}
           <p>Saral {complaint.saralId ?? "—"} · Scheme {complaint.schemeName ?? "—"} · Consumer {complaint.msedclConsumerNo ?? "—"}</p>
           {complaint.status === "PENDING_CLOSURE" && <p>Waiting for closure approval. {complaint.holdReason}</p>}
           {complaint.gpsSiteUnknown && <p>GPS was recorded. The site has no saved coordinates.</p>}
           <p>Booked {formatWhen(complaint.bookDate)} by {complaint.callBy}. Schedule {formatWhen(complaint.scheduleDate)}.</p>
           <p>Source {complaint.source}. Final status {complaint.finalStatus ?? "—"}.</p>
         </section>
-        <section className="panel stack">
-          <h2>Assignment</h2>
+        <section className="panel stack detail-card">
+          <h2>Assignment and closure</h2>
           <p>{complaint.assignedName ?? "Unassigned"}</p>
           {complaint.assignReason && <p className="muted">{complaint.assignReason}</p>}
           {complaint.escalatedTo && <p>Escalated to {complaint.escalatedTo.name} ({complaint.escalatedTo.role})</p>}
@@ -73,6 +87,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           <DetailActions complaint={{ id: complaint.id, status: complaint.status, portal: complaint.portal, portalNo: complaint.portalNo, portalStatus: complaint.portalStatus }} engineers={engineers} problems={problems} solutions={solutions} checks={checks} can={user.caps} canApprove={["ADMIN", "STATE_HEAD", "AREA_MANAGER"].includes(user.role)} portalTicket={isPortalTicket(complaint.portal)} />
         </section>
       </div>
+      {isPortalTicket(complaint.portal) && <PortalProof complaintId={complaint.id} missing={missingProof} canUpload={user.caps.note || user.caps.close || user.caps.book} />}
       <VoiceBox complaintId={complaint.id} />
       <section className="panel" style={{ marginTop: 12 }}>
         <h2>This ticket</h2>

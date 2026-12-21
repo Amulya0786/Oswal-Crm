@@ -9,6 +9,8 @@ export type PortalClosureInput = {
   channel: "desk" | "field";
   photos: number;
   otpVerified: boolean;
+  hasVideo?: boolean;
+  hasJcr?: boolean;
   lat?: number | null;
   lng?: number | null;
   siteLat?: number | null;
@@ -27,6 +29,8 @@ export function decidePortalClosure(input: PortalClosureInput): PortalClosureDec
   }
   const missing: string[] = [];
   if (input.photos < 1) missing.push("a site photo");
+  if (!input.hasVideo) missing.push("a site video");
+  if (!input.hasJcr) missing.push("a signed JCR");
   if (!input.otpVerified) missing.push("the farmer OTP");
   const hasGps = input.lat != null && input.lng != null && Number.isFinite(input.lat) && Number.isFinite(input.lng);
   if (!hasGps) missing.push("a GPS reading");

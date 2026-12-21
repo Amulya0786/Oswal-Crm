@@ -48,30 +48,39 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         </div>
         {user.caps.book && <Link className="btn" href="/complaints/book">{t("Book")}</Link>}
       </div>
-      <form className="filters" action="/complaints" id="complaint-filters">
+      <form className="filter-panel" action="/complaints" id="complaint-filters">
         {filters.reassigned === "1" && <input type="hidden" name="reassigned" value="1" />}
-        <label className="stack">Archive<select name="archived" aria-label="Archived tickets" defaultValue={filters.archived ?? ""}><option value="">Hide archived</option><option value="1">Include archived</option><option value="only">Archived only</option></select></label>
         {typeof sp.advanced === "string" && <input type="hidden" name="advanced" value="1" />}
-        <label className="stack">{t("Search")}<input name="q" aria-label={t("Search")} defaultValue={filters.q ?? ""} autoFocus={sp.advanced === "1"} placeholder="Ticket, name, phone, Saral, portal no, MSEDCL request" /></label>
-        <label className="stack">{t("Status")}<select name="status" aria-label={t("Status")} defaultValue={filters.status ?? ""}><option value="">{t("Any status")}</option>{STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-        <label className="stack">Hold<select name="hold" aria-label="Hold status" defaultValue={filters.hold ?? ""}><option value="">Any hold</option><option value="1">On hold</option><option value="0">Not on hold</option></select></label>
-        <label className="stack">{t("Call type")}<select name="callType" aria-label={t("Call type")} defaultValue={filters.callType ?? ""}><option value="">{t("Any call type")}</option>{CALL_TYPES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-        <label className="stack">Category<select name="categoryId" aria-label="Category" defaultValue={filters.categoryId ?? ""}><option value="">Any category</option>{categories.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-        <label className="stack">Product<select name="productId" aria-label="Product" defaultValue={filters.productId ?? ""}><option value="">Any product</option>{products.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-        <label className="stack">Nature<select name="natureId" aria-label="Nature of complaint" defaultValue={filters.natureId ?? ""}><option value="">Any nature</option>{issues.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-        <label className="stack">Source<select name="source" aria-label="Complaint source" defaultValue={filters.source ?? ""}><option value="">Any source</option>{SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-        <label className="stack">Engineer<select name="engineerId" aria-label="Engineer" defaultValue={filters.engineerId ?? ""}><option value="">Any engineer</option>{engineers.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-        <label className="stack">{t("State")}<select name="stateId" aria-label={t("State")} defaultValue={filters.stateId ?? ""}><option value="">{t("Any state")}</option>{states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}</select></label>
-        <label className="stack">City / district<select name="districtId" aria-label="City or district" defaultValue={filters.districtId ?? ""}><option value="">Any city or district</option>{districts.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-        <label className="stack">{t("Priority")}<select name="priority" aria-label={t("Priority")} defaultValue={filters.priority ?? ""}><option value="">{t("Any priority")}</option><option>LOW</option><option>NORMAL</option><option>HIGH</option><option>URGENT</option></select></label>
-        <label className="stack">Portal<select name="portal" aria-label="Portal" defaultValue={filters.portal ?? ""}><option value="">Any portal</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-        <label className="stack">Dates<select name="dateOn" aria-label="Date field" defaultValue={filters.dateOn ?? "book"}><option value="book">Book date</option><option value="schedule">Schedule date</option></select></label>
-        <label className="stack">{t("From")}<input name="from" aria-label={t("From")} placeholder="dd/mm/yyyy" defaultValue={filters.from ?? ""} /></label>
-        <label className="stack">{t("To")}<input name="to" aria-label={t("To")} placeholder="dd/mm/yyyy" defaultValue={filters.to ?? ""} /></label>
-        <label className="stack">{t("Name")}<select name="nameReview" aria-label={t("Name")} defaultValue={filters.nameReview ?? ""}><option value="">{t("Any name")}</option><option value="1">{t("Name needs review")}</option></select></label>
-        <button className="btn sl-search" type="submit">Search</button>
-        {user.caps.export && <ExportFiltered />}
-        </form>
+        <div className="filter-grid">
+          <label className="stack">{t("Search")}<input name="q" aria-label={t("Search")} defaultValue={filters.q ?? ""} autoFocus={sp.advanced === "1"} placeholder="Ticket, name, phone, Saral, portal no, MSEDCL request" /></label>
+          <label className="stack">{t("Status")}<select name="status" aria-label={t("Status")} defaultValue={filters.status ?? ""}><option value="">{t("Any status")}</option>{STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="stack">Portal<select name="portal" aria-label="Portal" defaultValue={filters.portal ?? ""}><option value="">Any portal</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="stack">Dates<select name="dateOn" aria-label="Date field" defaultValue={filters.dateOn ?? "book"}><option value="book">Book date</option><option value="schedule">Schedule date</option></select></label>
+          <label className="stack">{t("From")}<input name="from" aria-label={t("From")} placeholder="dd/mm/yyyy" defaultValue={filters.from ?? ""} /></label>
+          <label className="stack">{t("To")}<input name="to" aria-label={t("To")} placeholder="dd/mm/yyyy" defaultValue={filters.to ?? ""} /></label>
+        </div>
+        <details className="filter-more" open={sp.advanced === "1" || Boolean(filters.hold || filters.callType || filters.categoryId || filters.productId || filters.natureId || filters.source || filters.engineerId || filters.stateId || filters.districtId || filters.priority || filters.nameReview || filters.archived)}>
+          <summary>More filters</summary>
+          <div className="filter-grid">
+            <label className="stack">Archive<select name="archived" aria-label="Archived tickets" defaultValue={filters.archived ?? ""}><option value="">Hide archived</option><option value="1">Include archived</option><option value="only">Archived only</option></select></label>
+            <label className="stack">Hold<select name="hold" aria-label="Hold status" defaultValue={filters.hold ?? ""}><option value="">Any hold</option><option value="1">On hold</option><option value="0">Not on hold</option></select></label>
+            <label className="stack">{t("Call type")}<select name="callType" aria-label={t("Call type")} defaultValue={filters.callType ?? ""}><option value="">{t("Any call type")}</option>{CALL_TYPES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+            <label className="stack">Category<select name="categoryId" aria-label="Category" defaultValue={filters.categoryId ?? ""}><option value="">Any category</option>{categories.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+            <label className="stack">Product<select name="productId" aria-label="Product" defaultValue={filters.productId ?? ""}><option value="">Any product</option>{products.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+            <label className="stack">Nature<select name="natureId" aria-label="Nature of complaint" defaultValue={filters.natureId ?? ""}><option value="">Any nature</option>{issues.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+            <label className="stack">Source<select name="source" aria-label="Complaint source" defaultValue={filters.source ?? ""}><option value="">Any source</option>{SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+            <label className="stack">Engineer<select name="engineerId" aria-label="Engineer" defaultValue={filters.engineerId ?? ""}><option value="">Any engineer</option>{engineers.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+            <label className="stack">{t("State")}<select name="stateId" aria-label={t("State")} defaultValue={filters.stateId ?? ""}><option value="">{t("Any state")}</option>{states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}</select></label>
+            <label className="stack">City / district<select name="districtId" aria-label="City or district" defaultValue={filters.districtId ?? ""}><option value="">Any city or district</option>{districts.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+            <label className="stack">{t("Priority")}<select name="priority" aria-label={t("Priority")} defaultValue={filters.priority ?? ""}><option value="">{t("Any priority")}</option><option>LOW</option><option>NORMAL</option><option>HIGH</option><option>URGENT</option></select></label>
+            <label className="stack">{t("Name")}<select name="nameReview" aria-label={t("Name")} defaultValue={filters.nameReview ?? ""}><option value="">{t("Any name")}</option><option value="1">{t("Name needs review")}</option></select></label>
+          </div>
+        </details>
+        <div className="filter-actions">
+          <button className="btn sl-search" type="submit">Search</button>
+          {user.caps.export && <ExportFiltered />}
+        </div>
+      </form>
       <div className="chips">
         {views.map((view) => {
           const saved = JSON.parse(view.filters) as Record<string, string>;

@@ -104,6 +104,40 @@ async function route(method: string, slug: string[], req: Request) {
     return json({ rows, weights: DEFAULT_WEIGHTS, slabs: DEFAULT_SLABS });
   }
 
+  if (method === "POST" && head === "portal-rules") {
+    if (!user.caps.masterWrite) return json({ error: "Admins only" }, 403);
+    const body = await readJson(req);
+    const portal = String(body.portal ?? "");
+    const stateName = String(body.stateName ?? "").trim();
+    const slaDays = Number(body.slaDays);
+    const graceDays = Number(body.graceDays);
+    const approachDays = Number(body.approachDays);
+    const penaltyPerDay = Number(body.penaltyPerDay);
+    if (!portal || ![slaDays, graceDays, approachDays, penaltyPerDay].every((n) => Number.isInteger(n) && n >= 0) || slaDays < 1) {
+      return json({ error: "Enter whole numbers for the SLA rule" }, 400);
+    }
+    const saved = await prisma.portalSlaRule.upsert({
+      where: { portal_stateName: { portal, stateName } },
+      create: { portal, stateName, slaDays, graceDays, approachDays, penaltyPerDay },
+      update: { slaDays, graceDays, approachDays, penaltyPerDay },
+    });
+    return json(saved);
+  }
+  if (method === "POST" && head === "portal-reconcile") {
+    if (!user.caps.close && !user.caps.note) return json({ error: "You cannot mark a portal closed" }, 403);
+    const body = await readJson(req);
+    const ids = Array.isArray(body.ids) ? body.ids.map((id: unknown) => String(id)).slice(0, 200) : [];
+    if (!ids.length) return json({ error: "Choose tickets" }, 400);
+    const updated = await prisma.complaint.updateMany({
+      where: { id: { in: ids }, status: { in: ["CLOSED", "CLOSED_UNVERIFIED", "HAPPY_CALLING"] } },
+      data: { portalStatus: "Closed" },
+    });
+    await prisma.auditLog.create({
+      data: { userId: user.id, entity: "Complaint", action: "PORTAL_CLOSED", summary: `Marked ${updated.count} tickets portal-closed` },
+    });
+    return json({ updated: updated.count });
+  }
+
   if (method === "GET" && head === "proof") return json({ rules: await prisma.proofRule.findMany() });
   if (method === "POST" && head === "proof") {
     if (!user.caps.settings) return json({ error: "Admins only" }, 403);
@@ -466,9 +500,11 @@ async function route(method: string, slug: string[], req: Request) {
     const file = form.get("file");
     const slot = String(form.get("slot") ?? "");
     const complaintId = String(form.get("complaintId") ?? "");
-    if (!isImageSlot(slot)) return json({ error: "Choose a photo slot" }, 400);
+    const proofSlot = slot === "SITE_VIDEO" || slot === "JCR";
+    if (!isImageSlot(slot) && !proofSlot) return json({ error: "Choose a photo slot" }, 400);
     if (!(file instanceof File)) return json({ error: "Choose a file" }, 400);
-    if (file.size > 5_000_000) return json({ error: "Files must be under 5 MB" }, 400);
+    const limit = slot === "SITE_VIDEO" ? 20_000_000 : 5_000_000;
+    if (file.size > limit) return json({ error: slot === "SITE_VIDEO" ? "Video must be under 20 MB" : "Files must be under 5 MB" }, 400);
     const complaint = await getComplaint(user, scope, complaintId);
     if (!complaint) return json({ error: "Complaint not found" }, 404);
     const taken = await prisma.fieldMedia.findFirst({ where: { complaintId: complaint.id, kind: slot } });
@@ -489,9 +525,11 @@ async function route(method: string, slug: string[], req: Request) {
     const bytes = await loadObject(media.path);
     const download = url.searchParams.get("download") === "1";
     const name = (media.note || `${media.kind}.jpg`).replace(/"/g, "");
+    const lower = name.toLowerCase();
+    const mime = lower.endsWith(".mp4") ? "video/mp4" : lower.endsWith(".webm") ? "video/webm" : lower.endsWith(".pdf") ? "application/pdf" : "image/jpeg";
     return new Response(bytes, {
       headers: {
-        "Content-Type": "image/jpeg",
+        "Content-Type": mime,
         "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${name}"`,
         "X-Content-Type-Options": "nosniff",
       },

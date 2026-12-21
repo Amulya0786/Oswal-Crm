@@ -51,6 +51,8 @@ const REPORT_LINKS = [
   ["/reports/customer-product", "Customer Product Summary"],
   ["/reports/past-service", "Equipment Past Service"],
   ["/reports/ageing", "Daily ageing"],
+  ["/reports/portal-penalty", "Portal Penalty & SLA Monitor"],
+  ["/reports/portal-reconciliation", "Portal Reconciliation"],
   ["/reports/daily", "Daily summary"],
   ["/counters/state", "State Ticket Count"],
   ["/counters/brand", "Brand Ticket Count"],

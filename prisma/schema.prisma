@@ -900,6 +900,19 @@ model ExportJob {
   @@index([userId])
 }
 
+model PortalSlaRule {
+  id            String   @id @default(cuid())
+  portal        String
+  stateName     String   @default("")
+  slaDays       Int      @default(7)
+  graceDays     Int      @default(2)
+  approachDays  Int      @default(2)
+  penaltyPerDay Int      @default(100)
+  updatedAt     DateTime @updatedAt
+
+  @@unique([portal, stateName])
+}
+
 model OtpChallenge {
   id        String   @id @default(cuid())
   phone     String

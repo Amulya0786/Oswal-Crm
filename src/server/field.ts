@@ -130,11 +130,15 @@ export async function fieldClose(user: SessionUser, complaintId: string, input: 
     await prisma.otpChallenge.update({ where: { id: challenge.id }, data: { used: true } });
     otpVerified = true;
   }
+  const proofFiles = await prisma.fieldMedia.findMany({ where: { complaintId }, select: { kind: true } });
+  const kinds = new Set(proofFiles.map((file) => file.kind.toUpperCase()));
   const portalDecision = decidePortalClosure({
     portal: complaint.portal,
     channel: "field",
     photos,
     otpVerified,
+    hasVideo: kinds.has("SITE_VIDEO") || Boolean(complaint.msedclVideoUrl),
+    hasJcr: kinds.has("JCR"),
     lat: input.lat,
     lng: input.lng,
     siteLat: complaint.lat,

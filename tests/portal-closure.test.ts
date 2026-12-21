@@ -21,6 +21,8 @@ describe("portal closure", () => {
       channel: "field",
       photos: 1,
       otpVerified: true,
+      hasVideo: true,
+      hasJcr: true,
       lat: site.siteLat + 0.0003,
       lng: site.siteLng,
       ...site,
@@ -38,6 +40,8 @@ describe("portal closure", () => {
       channel: "field",
       photos: 1,
       otpVerified: true,
+      hasVideo: true,
+      hasJcr: true,
       lat: 15.3,
       lng: 75.1,
       siteLat: null,
@@ -54,12 +58,27 @@ describe("portal closure", () => {
       channel: "field",
       photos: 1,
       otpVerified: true,
+      hasVideo: true,
+      hasJcr: true,
       lat: site.siteLat + 0.01,
       lng: site.siteLng,
       ...site,
     });
     expect(far.kind).toBe("pending");
     if (far.kind === "pending") expect(far.reason).toContain("100 m");
+    const noVideo = decidePortalClosure({
+      portal: "MSEDCL",
+      channel: "field",
+      photos: 1,
+      otpVerified: true,
+      hasVideo: false,
+      hasJcr: true,
+      lat: site.siteLat,
+      lng: site.siteLng,
+      ...site,
+    });
+    expect(noVideo.kind).toBe("pending");
+    if (noVideo.kind === "pending") expect(noVideo.reason).toContain("site video");
   });
 });
 

@@ -141,7 +141,7 @@ export function ComplaintTable({
                 <td className="col-call" data-label="Call type">{labelOf(CALL_TYPES, row.callType)}</td>
                 <td className="col-product" data-label="Product" title={row.productDetails ?? ""}><span className="ellipsis">{row.productDetails}</span></td>
                 <td className="col-assigned" data-label="Assigned" title={row.assignedName || "Unassigned"}><span className="ellipsis">{row.assignedName || "Unassigned"}</span></td>
-                <td className="col-status" data-label="Status"><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span></td>
+                <td className="col-status" data-label="Status"><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span>{row.penaltyBadges?.length ? <div className="muted">{row.penaltyBadges.join(" · ")}</div> : null}</td>
                 <td className="col-portal" data-label="Portal" title={row.portalNo ?? ""}><span className="ellipsis">{portalLabel(row.portal)}{row.portalNo ? ` · ${row.portalNo}` : ""}</span></td>
                 <td className="col-age num" data-label="Age">{row.ageDays}d</td>
                 <td className="col-action" data-label="Action">

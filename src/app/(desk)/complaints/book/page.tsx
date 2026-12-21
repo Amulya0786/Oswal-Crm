@@ -25,9 +25,9 @@ export default async function BookPage() {
       <div className="page-head">
         <div>
           <h1>Book Complaint</h1>
+          <p className="muted">Customer, product, portal, and complaint details on one page.</p>
         </div>
       </div>
-      <div className="sl-book-banner">Book Complaints :: Complaint&apos;s Detail #1</div>
       <BookForm options={{ companies, categories, states, districts, areas: [], pincodes: [], products, engineers: [], brands, issues }} scope={scope} />
     </div>
   );

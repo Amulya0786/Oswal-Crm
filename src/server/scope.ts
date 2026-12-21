@@ -19,6 +19,7 @@ export type RiskContext = {
   loadIds: string[];
   loadCounts: Map<string, number>;
   hist: Record<string, number>;
+  portalRules?: import("@/lib/portal-penalty").PortalRule[];
 };
 
 function col(alias: string | undefined, name: string) {

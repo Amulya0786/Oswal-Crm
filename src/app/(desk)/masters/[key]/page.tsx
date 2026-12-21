@@ -55,24 +55,34 @@ export default function MasterDetailPage() {
     <div>
       <div className="page-head"><div><p className="kicker">Master</p><h1>{data.title}</h1><p>{data.total} records</p></div></div>
       {error && <div className="banner bad">{error}</div>}
-      <form className="filters" onSubmit={(event) => { event.preventDefault(); void load(); }}>
-        <input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search" />
-        <button className="btn">Search</button>
-        {data.canWrite && <button type="button" className="btn line" onClick={() => setEditing({})}>Add</button>}
+      <form className="filter-panel" onSubmit={(event) => { event.preventDefault(); void load(); }}>
+        <div className="filter-grid">
+          <label className="stack">Search<input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search" /></label>
+        </div>
+        <div className="filter-actions">
+          <button className="btn sl-search">Search</button>
+          {data.canWrite && <button type="button" className="btn line" onClick={() => setEditing({})}>Add</button>}
+        </div>
       </form>
       {editing && (
-        <form className="panel stack" onSubmit={save}>
-          {data.fields.map((field: any) => (
-            <label key={field.key} className="stack">{field.label}
-              {field.type === "select" ? (
-                <select name={field.key} defaultValue={editing.raw?.[field.key] ?? ""}>
-                  <option value="">—</option>
-                  {(data.options[field.optionsKey] ?? []).map((option: { value: string; label: string }) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-              ) : <input name={field.key} defaultValue={editing.raw?.[field.key] ?? ""} required={field.required} />}
-            </label>
-          ))}
-          <button className="btn">Save</button>
+        <form className="book-card" onSubmit={save}>
+          <header className="book-card-head"><span>+</span><div><h2>{editing.id ? "Edit record" : "Add record"}</h2><p>{data.title}</p></div></header>
+          <div className="book-grid">
+            {data.fields.map((field: any) => (
+              <label key={field.key} className="field span-4"><span className="field-label">{field.label}{field.required ? <span className="req"> *</span> : null}</span>
+                {field.type === "select" ? (
+                  <select name={field.key} defaultValue={editing.raw?.[field.key] ?? ""}>
+                    <option value="">—</option>
+                    {(data.options[field.optionsKey] ?? []).map((option: { value: string; label: string }) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                ) : <input name={field.key} defaultValue={editing.raw?.[field.key] ?? ""} required={field.required} />}
+              </label>
+            ))}
+          </div>
+          <div className="filter-actions">
+            <button type="button" className="btn line" onClick={() => setEditing(null)}>Cancel</button>
+            <button className="btn">Save</button>
+          </div>
         </form>
       )}
       {!data.rows.length && <section className="panel empty-inline"><b>No {data.title.toLowerCase()} yet</b><span>Add the first record when you are ready.</span></section>}

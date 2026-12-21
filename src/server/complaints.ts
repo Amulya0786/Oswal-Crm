@@ -735,6 +735,14 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
   } else if (input.action === "approveClosure") {
     if (!["ADMIN", "STATE_HEAD", "AREA_MANAGER"].includes(user.role)) throw new HttpError(403, "A manager has to approve this closure");
     if (current.status !== "PENDING_CLOSURE") throw new HttpError(400, "This complaint is not waiting for closure approval");
+    if (isPortalTicket(current.portal)) {
+      const files = await prisma.fieldMedia.findMany({ where: { complaintId: current.id }, select: { kind: true } });
+      const kinds = new Set(files.map((file) => file.kind.toUpperCase()));
+      const missing = [];
+      if (!kinds.has("SITE_VIDEO") && !current.msedclVideoUrl) missing.push("site video");
+      if (!kinds.has("JCR")) missing.push("signed JCR");
+      if (missing.length) throw new HttpError(400, `Portal closure still needs ${missing.join(" and ")}`);
+    }
     const reason = clean(input.remarks) ?? clean(input.note);
     if (!reason) throw new HttpError(400, "Add a reason for the approval");
     data.status = "CLOSED";
