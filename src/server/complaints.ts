@@ -19,6 +19,7 @@ import { inferPortal, isPortalTicket, normalizePortal } from "@/lib/portal";
 import { becameReassigned } from "@/lib/reassign";
 import type { SessionUser } from "@/lib/types";
 import { parseTicketNo } from "@/lib/ticket";
+import { canAssignOnDesk, isOtherIssue, serialRequiredFor, tidyCode } from "@/lib/book-hygiene";
 import { issueTrackToken } from "@/lib/report-key";
 import { publicOrigin } from "@/lib/origin";
 
@@ -44,6 +45,14 @@ const bookSchema = z.object({
   duplicateOverrideReason: z.string().max(240).optional().nullable(),
   natureId: z.string().optional().nullable(),
   natureText: z.string().max(240).optional().nullable(),
+  remarks: z.string().max(400).optional().nullable(),
+  insuranceFirNo: z.string().max(40).optional().nullable(),
+  surveyorName: z.string().max(80).optional().nullable(),
+  surveyorStatus: z.string().max(40).optional().nullable(),
+  claimDocs: z.string().max(240).optional().nullable(),
+  borewellReady: z.boolean().optional(),
+  civilWorkDone: z.boolean().optional(),
+  msedclVideoNoted: z.boolean().optional(),
   source: z.string().max(40).optional(),
   priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
   scheduleDate: z.string().optional().nullable(),
@@ -114,7 +123,21 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     const existingKey = await prisma.complaint.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (existingKey) return existingKey;
   }
-  if (!input.natureId && !clean(input.natureText)) throw new HttpError(400, "Choose the nature of the complaint");
+  const deskBook = Boolean(user) && !opts?.publicForm;
+  if (deskBook) {
+    if (!clean(input.stateId) || !clean(input.districtId)) throw new HttpError(400, "Choose the State and District");
+    if (!input.categoryId && !input.productId) throw new HttpError(400, "Choose a product category or pump");
+    if (!input.natureId) throw new HttpError(400, "Choose the issue or fault");
+    const portal = normalizePortal(input.portal);
+    if (portal && portal !== "NONE" && !clean(input.portalNo) && !clean(input.saralId)) {
+      throw new HttpError(400, "Enter the portal ticket number or Saral ID");
+    }
+    if (user?.role === "CALL_CENTRE" && (clean(input.engineerId) || input.assignMode === "manual" || input.assignMode === "suggest")) {
+      throw new HttpError(403, "Call centre cannot assign an engineer or service centre");
+    }
+  } else if (!input.natureId && !clean(input.natureText)) {
+    throw new HttpError(400, "Choose the nature of the complaint");
+  }
 
   const company = await prisma.company.findUnique({ where: { id: input.companyId } });
   if (!company) throw new HttpError(400, "Choose a company");
@@ -161,10 +184,16 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
   ]);
   if (!state || !district) throw new HttpError(400, "State or district was not found");
   if (category?.companyCode && category.companyCode !== company.code) throw new HttpError(400, "That product belongs to the other company");
+  if (deskBook && nature && isOtherIssue(nature.name) && !clean(input.remarks) && !clean(input.natureText)) {
+    throw new HttpError(400, "Add remarks when the issue is Other");
+  }
 
-  const serial = resolveSerial({ serial: input.serialNo, unavailable: input.serialUnavailable, reason: input.serialUnavailableReason });
+  const serial = deskBook && !serialRequiredFor(input.callType) && !clean(input.serialNo) && !input.serialUnavailable
+    ? { ok: true as const, serial: null, pending: false, reason: null }
+    : resolveSerial({ serial: input.serialNo, unavailable: input.serialUnavailable, reason: input.serialUnavailableReason });
   if (!serial.ok) throw new HttpError(400, serial.reason);
   const capacityLabel = product?.hpId ? (await prisma.hpCapacity.findUnique({ where: { id: product.hpId } }))?.label ?? null : null;
+  const headLabel = product?.pumpHeadId ? (await prisma.pumpHead.findUnique({ where: { id: product.pumpHeadId } }))?.label ?? null : null;
   const foundCustomer = await findCustomer(prisma, { phone, name: input.customerName, pincode, village: area?.name ?? null });
   const existingCustomer = foundCustomer?.customer ?? null;
   const or: { phone?: string; serialNorm?: string; customerId?: string }[] = [{ phone }];
@@ -207,8 +236,8 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     });
   }
 
-  const assignMode = input.assignMode ?? "none";
-  let engineerId = clean(input.engineerId);
+  const assignMode = user?.role === "CALL_CENTRE" || (deskBook && !canAssignOnDesk(user?.role)) ? "none" : (input.assignMode ?? "none");
+  let engineerId = user?.role === "CALL_CENTRE" ? null : clean(input.engineerId);
   let assignReason: string | null = null;
   if (assignMode === "none") engineerId = null;
   if (assignMode === "suggest" && !engineerId) {
@@ -303,6 +332,16 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         serialUnavailableReason: serial.reason,
         missingSerialReason: serial.reason,
         capacityLabel,
+        headLabel,
+        problemNote: [
+          clean(input.remarks) ?? (nature ? clean(input.natureText) : null),
+          clean(input.insuranceFirNo) ? `FIR ${tidyCode(input.insuranceFirNo)}` : null,
+          clean(input.surveyorName) ? `Surveyor ${clean(input.surveyorName)}${clean(input.surveyorStatus) ? ` · ${clean(input.surveyorStatus)}` : ""}` : null,
+          clean(input.claimDocs) ? `Claim docs: ${clean(input.claimDocs)}` : null,
+          input.borewellReady ? "Borewell ready" : null,
+          input.civilWorkDone ? "Civil work done" : null,
+          input.msedclVideoNoted ? "Running-pump site video to be collected" : null,
+        ].filter(Boolean).join(" · ") || null,
         channel: channelFor(input.callType),
         excludeFromMis: Boolean(user?.isTest || customer.isTest),
         serialCustomerMismatch: Boolean(otherOwner),
@@ -313,7 +352,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         natureText: nature?.name ?? clean(input.natureText),
         source,
         callBy: clean(input.callBy) ?? actorName,
-        priority: input.priority ?? "NORMAL",
+        priority: deskBook ? "NORMAL" : (input.priority ?? "NORMAL"),
         status,
         finalStatus: labelOf(STATUSES, status),
         engineerId: engineer?.id,
@@ -321,8 +360,8 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         assignedAt: engineer ? bookDate : null,
         brandId: brand?.id,
         brandName: brand?.name,
-        saralId: clean(input.saralId),
-        msedclConsumerNo: clean(input.msedclConsumerNo),
+        saralId: tidyCode(input.saralId) || null,
+        msedclConsumerNo: tidyCode(input.msedclConsumerNo) || null,
         msedclSubdivision: clean(input.msedclSubdivision),
         schemeName: clean(input.schemeName),
         email: clean(input.email),
@@ -340,7 +379,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
           msedclConsumerNo: input.msedclConsumerNo,
           msedclSubdivision: input.msedclSubdivision,
         }),
-        portalNo: clean(input.portalNo) ?? clean(input.msedclRequestNo),
+        portalNo: tidyCode(input.portalNo) || tidyCode(input.msedclRequestNo) || null,
         portalStatus: clean(input.portalStatus) ?? clean(input.msedclStatus),
         subType: clean(input.subType),
         msedclRequestNo: clean(input.msedclRequestNo),
@@ -575,7 +614,12 @@ function buildTimeline(row: {
 
 export async function updateComplaint(user: SessionUser, scope: string, id: string, raw: unknown) {
   const input = actionSchema.parse(raw);
-  const current = await prisma.complaint.findUnique({ where: { id }, include: { company: true } });
+  const current = await prisma.complaint.findFirst({
+    where: id.toUpperCase().startsWith("OPL")
+      ? { ticketNo: { in: (await import("@/lib/ticket")).ticketAliases(id) } }
+      : { OR: [{ id }, { ticketNo: id }] },
+    include: { company: true },
+  });
   if (!current) throw new HttpError(404, "Complaint not found");
   if (user.role === "STATE_HEAD" && current.stateId && !user.stateIds.includes(current.stateId)) throw new HttpError(403, "This complaint is outside your state");
   if (!canSee(user, scope, current)) throw new HttpError(404, "Complaint not found");
@@ -595,11 +639,11 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
       await tx.complaintEvent.create({ data: { complaintId: current.id, actorId: user.id, actorName: user.name, type: "NOTE", message: body } });
       await bumpVersion(tx);
     });
-    return prisma.complaint.findUnique({ where: { id } });
+    return prisma.complaint.findUnique({ where: { id: current.id } });
   }
 
   if (input.action === "assign") {
-    if (!user.caps.assign) throw new HttpError(403, "You cannot assign");
+    if (user.role === "CALL_CENTRE" || !user.caps.assign) throw new HttpError(403, "You cannot assign");
     const engineer = await prisma.engineer.findUnique({ where: { id: input.engineerId ?? "" } });
     if (!engineer || engineer.companyId !== current.companyId) throw new HttpError(400, "Choose a technician from this company");
     if (user.role === "STATE_HEAD" && current.stateId && !user.stateIds.includes(current.stateId)) throw new HttpError(403, "This complaint is outside your state");

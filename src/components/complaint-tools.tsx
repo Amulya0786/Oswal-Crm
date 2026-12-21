@@ -46,12 +46,14 @@ export function ComplaintTable({
   problems,
   solutions,
   can,
+  whatsapp = true,
 }: {
   rows: ListRow[];
   engineers: Engineer[];
   problems: Named[];
   solutions: Named[];
   can: { assign: boolean; hold: boolean; close: boolean; happy: boolean; cancel: boolean };
+  whatsapp?: boolean;
 }) {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>([]);
@@ -98,13 +100,13 @@ export function ComplaintTable({
             </select>
           )}
           {can.hold && <button className="btn line" onClick={() => bulk({ action: "hold", reason: "Waiting Spares" })}>Bulk Update Status</button>}
-          <button className="btn line" onClick={async () => {
+          {whatsapp && <button className="btn line" onClick={async () => {
             const response = await fetch("/api/desk/chase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked }) });
             const body = await response.json();
             setMessage(response.ok ? `Chase nudge logged for ${body.messages?.length ?? 0} engineers` : body.error);
             const link = body.messages?.[0]?.wa;
             if (link) window.open(link, "_blank");
-          }}>Chase Engineer</button>
+          }}>Chase Engineer</button>}
           <button className="btn line" onClick={() => exportSelected()}>Export Selected</button>
         </div>
       )}
@@ -134,14 +136,14 @@ export function ComplaintTable({
                 <td><input type="checkbox" checked={picked.includes(row.id)} onChange={(event) => setPicked(event.target.checked ? [...picked, row.id] : picked.filter((id) => id !== row.id))} /></td>
                 <td><a className="mono" href={`/complaints/${row.ticketNo}`}>{row.ticketNo}</a><div><span className="pill info">{portalLabel(row.portal)}</span></div><div className="muted">{row.portalNo || row.saralId || "—"}</div></td>
                 <td><NameReviewChip name={row.customerName} /> {row.customerName}<div>{row.phone}</div><div className="muted">{[row.districtName, row.stateName].filter(Boolean).join(", ")}</div></td>
-                <td>{[row.brandName, row.categoryName, row.productDetails].filter(Boolean).join(" · ") || "—"}<div className="muted">{row.natureText}</div>{(row.callType === "INSURANCE" || row.callType === "INSTALLATION") && <span className="pill">{labelOf(CALL_TYPES, row.callType)}</span>}</td>
+                <td><div>{row.brandName || "—"}</div><div className="muted">{row.natureText || "—"}</div>{(row.callType === "INSURANCE" || row.callType === "INSTALLATION") && <span className="pill">{labelOf(CALL_TYPES, row.callType)}</span>}</td>
                 <td className="num">{formatDay(row.bookDate)}<div>{row.penaltyRupees ? <span className="pill penalty">{row.ageDays}d · ₹{row.penaltyRupees}</span> : row.slaBreached ? <span className="pill bad">{row.ageDays}d · overdue</span> : row.slaRisk ? <span className="pill warn">{row.ageDays}d · due soon</span> : <span className="pill good">{row.ageDays}d · On Track</span>}</div></td>
                 <td><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span>{blockerPill(row)}{row.auditFlag ? <span className="pill bad">Risk / Audit</span> : null}{portalWarning(row) && <span className="pill warn">Portal sync</span>}</td>
-                <td>{row.assignedName || "Unassigned"}<div className={row.stale ? "pill bad" : "muted"}>{row.stale ? "No update >5d" : row.updatedAt ? formatDay(row.updatedAt) : "—"}</div></td>
+                <td><div>{row.assignedName || "Unassigned"}</div><div className={row.stale ? "pill bad" : "muted"}>{row.stale ? "No update >5d" : row.updatedAt ? formatDay(row.updatedAt) : "—"}</div></td>
                 <td>
                   <a className="btn line" href={`/complaints/${row.ticketNo}`}>Open Detail</a>
                   <ClickToCall phone={row.phone} complaintId={row.id} />
-                  <a className="btn line" href={`https://wa.me/91${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Oswal complaint ${row.ticketNo}`)}`}>WhatsApp</a>
+                  {whatsapp && <a className="btn line" href={`https://wa.me/91${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Oswal complaint ${row.ticketNo}`)}`}>WhatsApp</a>}
                   <details>
                     <summary>Update</summary>
                     <div className="stack">
@@ -180,6 +182,7 @@ export function ComplaintFeed({
   problems,
   solutions,
   can,
+  whatsapp = true,
 }: {
   initial: ListRow[];
   nextCursor: string | null;
@@ -188,6 +191,7 @@ export function ComplaintFeed({
   problems: Named[];
   solutions: Named[];
   can: { assign: boolean; hold: boolean; close: boolean; happy: boolean; cancel: boolean };
+  whatsapp?: boolean;
 }) {
   const [rows, setRows] = useState(initial);
   const [cursor, setCursor] = useState(nextCursor);
@@ -211,7 +215,7 @@ export function ComplaintFeed({
   }, [cursor, search]);
   return (
     <>
-      <ComplaintTable rows={rows} engineers={engineers} problems={problems} solutions={solutions} can={can} />
+      <ComplaintTable rows={rows} engineers={engineers} problems={problems} solutions={solutions} can={can} whatsapp={whatsapp} />
       <div id="complaint-more" />
     </>
   );

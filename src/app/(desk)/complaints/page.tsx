@@ -137,7 +137,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
       </div>
       {filters.status === "OPEN" && user.caps.assign && <AutoBalance />}
       <SplitReview rows={data.rows} />
-      <ComplaintFeed key={search} initial={data.rows} nextCursor={data.nextCursor} search={search} engineers={engineers} problems={problems} solutions={solutions} can={user.caps} />
+      <ComplaintFeed key={search} initial={data.rows} nextCursor={data.nextCursor} search={search} engineers={engineers} problems={problems} solutions={solutions} can={user.caps} whatsapp={user.role !== "CALL_CENTRE"} />
     </div>
   );
 }

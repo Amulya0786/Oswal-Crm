@@ -19,7 +19,9 @@ export function parseIntakeMessage(text: string): IntakeParse {
 
 export function classifyLookup(value: string) {
   const trimmed = value.trim();
-  const digits = trimmed.replace(/\D/g, "");
+  let digits = trimmed.replace(/\D/g, "");
+  if (digits.startsWith("91") && digits.length === 12) digits = digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 11) digits = digits.slice(1);
   if (/^[6-9]\d{9}$/.test(digits) && digits.length === 10) return { kind: "phone" as const, value: digits };
   if (/^[1-9]\d{5}$/.test(digits) && trimmed.replace(/\s/g, "").length === 6) return { kind: "pincode" as const, value: digits };
   if (/^[A-Z0-9-]{4,}$/i.test(trimmed) && /\d/.test(trimmed) && trimmed.length >= 6) return { kind: "serial" as const, value: trimmed };

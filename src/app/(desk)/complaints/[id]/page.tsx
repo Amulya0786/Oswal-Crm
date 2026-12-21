@@ -83,6 +83,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
             <h2>Product &amp; Warranty</h2>
             <p>{complaint.natureText}<br />{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : complaint.productDetails}<br />Serial {complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.missingSerialReason ?? complaint.serialUnavailableReason ?? "not captured"})` : "—")} · Brand {complaint.brandName ?? "—"}</p>
             {complaint.asset && <p className="muted">{coverStatus(complaint.asset).warranty} · {coverStatus(complaint.asset).amc}</p>}
+            {complaint.problemNote && <p>{complaint.problemNote}</p>}
             {complaint.missingSerialReason && <p>Closed without a serial: {complaint.missingSerialReason}</p>}
             <p>Booked {formatWhen(complaint.bookDate)} by {complaint.callBy}. Schedule {formatWhen(complaint.scheduleDate)}.</p>
             <p>Source {complaint.source}. Final status {complaint.finalStatus ?? "—"}.</p>

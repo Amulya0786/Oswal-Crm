@@ -233,6 +233,7 @@ export async function loadCustomerHistory(phone: string) {
       bookDate: row.bookDate,
       closedAt: row.closedAt,
       technician: row.assignedName,
+      serialNo: row.serialNo,
       problem: row.actualProblem || row.natureText,
       resolution: row.actualSolution,
       spares: row.spares.map((spare) => `${spare.partName} × ${spare.qty}`),

@@ -75,7 +75,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Comp. No</th><th>Booked</th><th>Status</th><th>Technician</th><th>Problem</th><th>Resolution</th><th>Spares</th></tr>
+                <tr><th>Comp. No</th><th>Booked</th><th>Status</th><th>Serial</th><th>Technician</th><th>Problem</th><th>Resolution</th><th>Spares</th></tr>
               </thead>
               <tbody>
                 {customer.complaints.map((row) => (
@@ -83,6 +83,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                     <td data-label="Comp. No"><Link className="mono" href={`/complaints/${row.ticketNo}`}>{row.ticketNo}</Link>{row.repeatOfTicket ? <div className="muted">repeat of {row.repeatOfTicket}</div> : null}</td>
                     <td data-label="Booked">{formatDay(row.bookDate)}</td>
                     <td data-label="Status"><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span></td>
+                    <td data-label="Serial">{row.serialNo ?? "—"}</td>
                     <td data-label="Technician">{row.assignedName ?? "—"}</td>
                     <td data-label="Problem">{row.actualProblem || row.natureText || "—"}</td>
                     <td data-label="Resolution">{row.actualSolution ?? "—"}</td>

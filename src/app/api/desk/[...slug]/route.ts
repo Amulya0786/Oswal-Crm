@@ -244,14 +244,17 @@ async function route(method: string, slug: string[], req: Request) {
     const companyId = url.searchParams.get("companyId") || (scope !== "all" ? scope : user.companyIds[0]);
     const or = [];
     if (phone.length >= 8) or.push({ phone });
-    if (serial) or.push({ serialNo: serial });
+    if (serial) {
+      const serialNorm = normaliseSerial(serial);
+      or.push({ serialNo: serial }, { serialNorm });
+    }
     if (saral) or.push({ saralId: saral }, { portalNo: saral });
     const rows = or.length
       ? await prisma.complaint.findMany({
           where: { OR: or },
           orderBy: { bookDate: "desc" },
           take: 12,
-          select: { id: true, ticketNo: true, status: true, bookDate: true, closedAt: true, cancelledAt: true, companyId: true, phone: true, serialNo: true, customerId: true, customerName: true, saralId: true },
+          select: { id: true, ticketNo: true, status: true, bookDate: true, closedAt: true, cancelledAt: true, companyId: true, phone: true, serialNo: true, customerId: true, customerName: true, saralId: true, natureText: true, assignedName: true },
         })
       : [];
     const customers = phone.length >= 8
@@ -262,7 +265,52 @@ async function route(method: string, slug: string[], req: Request) {
       const saralHit = rows.find((row) => row.saralId === saral);
       if (saralHit) duplicates.reason = `Saral or portal id already used on ${saralHit.ticketNo}.`;
     }
-    const history = phone.length >= 10 ? await loadCustomerHistory(phone) : null;
+    let history = phone.length >= 10 ? await loadCustomerHistory(phone) : null;
+    const serialNormLookup = serial ? normaliseSerial(serial) : "";
+    if (!history && serialNormLookup.length >= 3) {
+      const serialRows = await prisma.complaint.findMany({
+        where: { OR: [{ serialNorm: serialNormLookup }, { serialNo: serial }] },
+        orderBy: { bookDate: "desc" },
+        take: 20,
+        include: { spares: true },
+      });
+      if (serialRows.length) {
+        history = {
+          customerId: serialRows[0].customerId ?? "",
+          name: serialRows[0].customerName,
+          phone: serialRows[0].phone,
+          basis: "phone",
+          assets: [],
+          complaints: serialRows.map((row) => ({
+            id: row.id,
+            ticketNo: row.ticketNo,
+            status: row.status,
+            bookDate: row.bookDate,
+            closedAt: row.closedAt,
+            technician: row.assignedName,
+            serialNo: row.serialNo,
+            problem: row.actualProblem || row.natureText,
+            resolution: row.actualSolution,
+            spares: row.spares.map((spare) => `${spare.partName} × ${spare.qty}`),
+            repeatOfTicket: row.repeatOfTicket,
+            repeatWindow: row.repeatWindow,
+            assetId: row.assetId,
+          })),
+        };
+      }
+    }
+    const openComplaints = rows
+      .filter((row) => ACTIVE_STATUSES.includes(row.status as (typeof ACTIVE_STATUSES)[number]))
+      .map((row) => ({
+        id: row.id,
+        ticketNo: row.ticketNo,
+        status: row.status,
+        natureText: row.natureText,
+        bookDate: row.bookDate,
+        assignedName: row.assignedName,
+        customerName: row.customerName,
+        phone: row.phone,
+      }));
     const serialNorm = serial ? normaliseSerial(serial) : "";
     const asset = serialNorm.length >= 3
       ? await prisma.asset.findFirst({
@@ -280,6 +328,7 @@ async function route(method: string, slug: string[], req: Request) {
     return json({
       customers,
       duplicates,
+      openComplaints,
       history,
       asset: asset || lastSerial ? {
         productId: asset?.productId ?? lastSerial?.productId ?? null,
