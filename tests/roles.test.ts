@@ -23,6 +23,8 @@ function user(role: SessionUser["role"], extra: Partial<SessionUser> = {}): Sess
     stateIds: [],
     districtIds: [],
     brandIds: [],
+    coveragePortals: [],
+    territoryMode: "STATE",
     caps: capabilities(role),
     ...extra,
   };

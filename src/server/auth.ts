@@ -47,6 +47,8 @@ type UserRow = {
   states: { stateId: string }[];
   districts: { districtId: string }[];
   brands: { brandId: string }[];
+  coveragePortals?: string | null;
+  territoryMode?: string | null;
 };
 
 export function toSessionUser(user: UserRow): SessionUser {
@@ -65,6 +67,8 @@ export function toSessionUser(user: UserRow): SessionUser {
     stateIds: user.states.map((row) => row.stateId),
     districtIds: user.districts.map((row) => row.districtId),
     brandIds: user.brands.map((row) => row.brandId),
+    coveragePortals: String(user.coveragePortals ?? "").split(",").map((item) => item.trim()).filter(Boolean),
+    territoryMode: user.territoryMode || "STATE",
     caps: capabilities(role),
   };
 }

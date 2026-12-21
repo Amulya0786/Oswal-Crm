@@ -22,7 +22,7 @@ export default async function BookPage() {
     prisma.product.findMany({
       where: { active: true, ...companyFilter },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, companyId: true, categoryId: true, hp: { select: { label: true } }, pumpHead: { select: { label: true } } },
+      select: { id: true, name: true, companyId: true, categoryId: true, warrantyMonths: true, hp: { select: { label: true } }, pumpHead: { select: { label: true } } },
     }),
     prisma.brand.findMany({ where: { ...companyFilter, ...(user.role === "OEM_PARTNER" ? { id: { in: user.brandIds.length ? user.brandIds : ["none"] } } : {}) }, orderBy: { name: "asc" } }),
     prisma.complaintIssue.findMany({ orderBy: { name: "asc" } }),
@@ -53,6 +53,7 @@ export default async function BookPage() {
             categoryId: product.categoryId,
             hpLabel: product.hp?.label ?? "",
             headLabel: product.pumpHead?.label ?? "",
+            warrantyMonths: product.warrantyMonths,
           })),
           engineers,
           brands,

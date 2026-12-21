@@ -34,6 +34,7 @@ type Option = {
   shortName?: string;
   hpLabel?: string;
   headLabel?: string;
+  warrantyMonths?: number | null;
 };
 type PlaceHit = { stateId: string; districtId: string; state: string; district: string; taluka?: string; offices?: string[] };
 type OpenComplaint = {
@@ -272,7 +273,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     setProductId(next);
     const product = (options.products as Option[]).find((row) => row.id === next);
     if (product?.categoryId) setCategoryId(product.categoryId);
-    if (product && !warranty) setWarranty("Warranty checked from serial when available");
+    if (product?.warrantyMonths) setWarranty(`${product.warrantyMonths} months default warranty`);
+    else if (product && !warranty) setWarranty("Warranty checked from serial when available");
   }
 
   function changeCallType(next: string) {

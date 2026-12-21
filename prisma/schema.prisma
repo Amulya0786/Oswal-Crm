@@ -56,6 +56,8 @@ model User {
   resetTokenHash     String?
   resetExpires       DateTime?
   engineerId   String?  @unique
+  coveragePortals String @default("")
+  territoryMode String  @default("STATE")
   createdAt    DateTime @default(now())
 
   engineer            Engineer?     @relation(fields: [engineerId], references: [id], onDelete: SetNull)
@@ -254,6 +256,9 @@ model Product {
   hpId        String?
   type        String
   description String?
+  warrantyMonths Int?
+  updatedAt   DateTime    @updatedAt
+  updatedBy   String?
   active      Boolean     @default(true)
   company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   category    Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -323,6 +328,7 @@ model Asset {
   identityKey   String      @unique
   installedAt   DateTime?
   warrantyUntil DateTime?
+  warrantyMonths Int?
   amcUntil      DateTime?
   company       Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
   customer      Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
@@ -349,6 +355,17 @@ model Engineer {
   homeLng    Float?
   active       Boolean  @default(true)
   employeeCode String?  @unique
+  email        String?
+  designation  String?
+  baseTown     String?
+  coverageStates String @default("")
+  coverageDistricts String @default("")
+  portals      String   @default("")
+  brands       String   @default("")
+  managerName  String?
+  autoAssign   Boolean  @default(true)
+  updatedAt    DateTime @updatedAt
+  updatedBy    String?
   mergedIntoId String?
   mergedInto   Engineer?  @relation("EngineerMerge", fields: [mergedIntoId], references: [id])
   mergedFrom   Engineer[] @relation("EngineerMerge")
@@ -388,6 +405,12 @@ model Brand {
 model ComplaintIssue {
   id         String      @id @default(cuid())
   name       String      @unique
+  active     Boolean     @default(true)
+  requiresVideo Boolean  @default(false)
+  requiresInsuranceDocs Boolean @default(false)
+  resolutionCodes String @default("")
+  updatedAt  DateTime    @updatedAt
+  updatedBy  String?
   complaints Complaint[]
 }
 
@@ -908,6 +931,10 @@ model PortalSlaRule {
   graceDays     Int      @default(2)
   approachDays  Int      @default(2)
   penaltyPerDay Int      @default(100)
+  slaHours      Int      @default(168)
+  requiresVideo Boolean  @default(true)
+  requiresJcr   Boolean  @default(true)
+  updatedBy     String?
   updatedAt     DateTime @updatedAt
 
   @@unique([portal, stateName])

@@ -58,6 +58,8 @@ export type SessionUser = {
   stateIds: string[];
   districtIds: string[];
   brandIds: string[];
+  coveragePortals: string[];
+  territoryMode: string;
   caps: Capabilities;
 };
 

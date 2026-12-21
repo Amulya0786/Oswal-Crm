@@ -50,6 +50,12 @@ export function scopeSql(user: SessionUser, scope: string, alias?: string) {
   }
   if (user.role === "STATE_HEAD") {
     parts.push(user.stateIds.length ? Prisma.sql`${col(alias, "stateId")} IN (${Prisma.join(user.stateIds)})` : Prisma.sql`FALSE`);
+    if (user.districtIds.length && user.territoryMode !== "SHARED") {
+      parts.push(Prisma.sql`${col(alias, "districtId")} IN (${Prisma.join(user.districtIds)})`);
+    }
+  }
+  if ((user.role === "STATE_HEAD" || user.role === "AREA_MANAGER") && user.coveragePortals?.length) {
+    parts.push(Prisma.sql`${col(alias, "portal")} IN (${Prisma.join(user.coveragePortals)})`);
   }
   if (user.brandIds.length && user.role !== "ADMIN" && user.role !== "CALL_CENTRE" && user.role !== "OEM_PARTNER") {
     parts.push(Prisma.sql`${col(alias, "brandId")} IN (${Prisma.join(user.brandIds)})`);
@@ -77,6 +83,7 @@ export function canSee(
     engineerId: string | null;
     createdById: string | null;
     brandId: string | null;
+    portal?: string | null;
   },
 ) {
   if (scope !== "all" && row.companyId !== scope) return false;
@@ -86,6 +93,8 @@ export function canSee(
   if (user.role === "OEM_PARTNER" && (!row.brandId || !user.brandIds.includes(row.brandId))) return false;
   if (user.role === "AREA_MANAGER" && (!row.districtId || !user.districtIds.includes(row.districtId))) return false;
   if (user.role === "STATE_HEAD" && (!row.stateId || !user.stateIds.includes(row.stateId))) return false;
+  if (user.role === "STATE_HEAD" && user.districtIds.length && user.territoryMode !== "SHARED" && (!row.districtId || !user.districtIds.includes(row.districtId))) return false;
+  if ((user.role === "STATE_HEAD" || user.role === "AREA_MANAGER") && user.coveragePortals?.length && (!row.portal || !user.coveragePortals.includes(row.portal))) return false;
   if (user.brandIds.length && user.role !== "ADMIN" && user.role !== "CALL_CENTRE" && user.role !== "OEM_PARTNER") {
     if (!row.brandId || !user.brandIds.includes(row.brandId)) return false;
   }

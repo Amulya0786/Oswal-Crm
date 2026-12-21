@@ -647,6 +647,10 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
     const engineer = await prisma.engineer.findUnique({ where: { id: input.engineerId ?? "" } });
     if (!engineer || engineer.companyId !== current.companyId) throw new HttpError(400, "Choose a technician from this company");
     if (user.role === "STATE_HEAD" && current.stateId && !user.stateIds.includes(current.stateId)) throw new HttpError(403, "This complaint is outside your state");
+    if (!current.engineerId) {
+      const claimed = await prisma.complaint.updateMany({ where: { id: current.id, engineerId: null }, data: { assignReason: `Claimed by ${user.name}` } });
+      if (!claimed.count) throw new HttpError(409, "Another coordinator already assigned this ticket");
+    }
     if (current.stateId && engineer.stateId && engineer.stateId !== current.stateId) {
       await prisma.deskAlert.create({
         data: { kind: "STATE_CHANGE", complaintId: current.id, stateId: current.stateId, engineerId: engineer.id, message: `${current.ticketNo} was not moved. ${engineer.name} is in another state.` },
@@ -660,7 +664,7 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
     data.assignedAt = now;
     data.status = reassigned ? "REASSIGNED" : "ASSIGNED";
     data.finalStatus = labelOf(STATUSES, String(data.status));
-    data.assignReason = "Reassigned from the desk";
+    data.assignReason = `${reassigned ? "Reassigned" : "Assigned"} by ${user.name}`;
     type = reassigned ? "REASSIGNED" : "ASSIGNED";
     message = `${reassigned ? "Re-assigned" : "Assigned"} to ${engineer.name}`;
     notifyEvent = "ASSIGNMENT";
@@ -679,6 +683,22 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
     const problem = await textOrMaster(input.problemId, input.problemText, "problem");
     const solution = await textOrMaster(input.solutionId, input.solutionText, "solution");
     if (!problem.text || !solution.text) throw new HttpError(400, "Add the actual problem and the solution");
+    if (current.natureId) {
+      const issue = await prisma.complaintIssue.findUnique({ where: { id: current.natureId } });
+      if (issue?.requiresVideo) {
+        const video = await prisma.fieldMedia.findFirst({ where: { complaintId: current.id, kind: { in: ["SITE_VIDEO", "VIDEO", "site_video"] } } });
+        if (!video && !current.msedclVideoUrl) throw new HttpError(400, "This fault category requires a site video before closure");
+      }
+      if (issue?.requiresInsuranceDocs && current.callType === "INSURANCE" && !current.problemNote) {
+        throw new HttpError(400, "This fault category requires insurance documents before closure");
+      }
+      if (issue?.resolutionCodes) {
+        const allowed = issue.resolutionCodes.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+        if (allowed.length && solution.text && !allowed.includes(solution.text.toLowerCase())) {
+          throw new HttpError(400, "Choose a resolution code linked to this fault category");
+        }
+      }
+    }
     let nextSerial = current.serialNorm;
     if (clean(input.serialNo)) {
       const checked = validateSerial(input.serialNo);

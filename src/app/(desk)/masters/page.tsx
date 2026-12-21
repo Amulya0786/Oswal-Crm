@@ -5,14 +5,14 @@ import { PincodeDirectory } from "@/components/pincode-directory";
 export const metadata = { title: "Masters" };
 
 const KEPT = [
-  ["products", "Products"],
+  ["engineers", "Field Staff & Engineers"],
+  ["centres", "Service Centres / ASC"],
+  ["products", "Products & Pump Models"],
+  ["customers", "Customers / Beneficiaries"],
+  ["issues", "Fault Categories & Resolutions"],
+  ["portals", "Govt Portals & SLA Rules"],
   ["brands", "Brands"],
   ["categories", "Categories"],
-  ["customers", "Customers / Beneficiaries"],
-  ["engineers", "Engineers / Service Centres"],
-  ["schemes", "Schemes / Govt Portals"],
-  ["issues", "Fault Category"],
-  ["solutions", "Resolution Code"],
   ["holds", "Hold Status"],
 ] as const;
 
@@ -22,7 +22,7 @@ export default function MastersPage() {
       <div className="page-head">
         <div>
           <h1>Masters</h1>
-          <p className="muted">Service-desk reference data. Product HP and pump head stay on the product record.</p>
+          <p className="muted">Staff roster, service centres, products, customers, faults, and portal SLA rules.</p>
         </div>
       </div>
       <PincodeDirectory />
