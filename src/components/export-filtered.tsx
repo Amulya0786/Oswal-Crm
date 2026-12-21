@@ -6,7 +6,7 @@ import { showToast } from "@/components/toast";
 export function ExportFiltered() {
   const [busy, setBusy] = useState(false);
   return (
-    <button type="button" className="btn line" disabled={busy} onClick={async (event) => {
+    <button type="button" className="btn export-btn" disabled={busy} onClick={async (event) => {
       const form = event.currentTarget.form;
       if (!form) return;
       setBusy(true);
@@ -18,6 +18,6 @@ export function ExportFiltered() {
         return;
       }
       window.location.href = "/exports";
-    }}>{busy ? "Exporting…" : "Export data"}</button>
+    }}>{busy ? "Exporting…" : "Export Data"}</button>
   );
 }

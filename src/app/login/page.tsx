@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BrandLogo } from "@/components/chrome";
 
 const showDemo = process.env.NEXT_PUBLIC_DEMO_HINTS === "1";
-const DEMOS = [["Admin", "admin@oswal.test", "Admin@123"]];
 
 export default function LoginPage() {
   const [error, setError] = useState("");
@@ -41,33 +39,41 @@ export default function LoginPage() {
     window.location.href = next;
   }
   return (
-    <div className="login-shell">
-      <div className="login-bg" />
-      <div className="login-bg-2" />
-      <div className="login-shade" />
-      <section className="login-card">
-        <form action={onSubmit} className="stack">
-          <BrandLogo />
-          <p className="kicker">Oswal Pumps Ltd · Karnal, Haryana</p>
-          <h2>Service desk</h2>
-          <label className="stack">Email<input name="email" type="email" autoComplete="username" required defaultValue={showDemo ? "admin@oswal.test" : ""} /></label>
-          <label className="stack">Password<input name="password" type="password" autoComplete="current-password" required defaultValue={showDemo ? "Admin@123" : ""} /></label>
-          {needsCode && <label className="stack">Authenticator code<input name="totp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required /></label>}
-          <a href="/forgot">Forgot password</a>
-          <a href="/book">Register a complaint</a>
-          {error && <div className="banner bad">{error}</div>}
-          <button className="btn" disabled={pending}>{pending ? "Signing in…" : "Enter the desk"}</button>
-          {showDemo && (
-            <table>
-              <tbody>
-                {DEMOS.map((row) => (
-                  <tr key={row[1]}><td>{row[0]}</td><td className="mono">{row[1]}</td><td className="mono">{row[2]}</td></tr>
-                ))}
-              </tbody>
-            </table>
+    <div className="sl-login">
+      <div className="sl-login-art" aria-hidden="true">
+        <span className="sl-hex sl-hex-blue" />
+        <span className="sl-hex sl-hex-peach" />
+        <span className="sl-hex-mark">OS</span>
+      </div>
+      <section className="sl-login-card">
+        <div className="sl-login-brand">
+          <img src="/brand/pumps-logo.png" alt="Oswal Pumps" />
+        </div>
+        <form action={onSubmit} className="sl-login-form">
+          <h1>Sign in to your account !</h1>
+          <p>Please enter your registered email and password to log in.</p>
+          <label>Type
+            <select name="type" defaultValue="Staff" aria-label="Type">
+              <option>Staff</option>
+            </select>
+          </label>
+          <label>User Name <span className="req">*</span>
+            <input name="email" type="email" autoComplete="username" placeholder="User Name" required defaultValue={showDemo ? "admin@oswal.test" : ""} />
+          </label>
+          <label>Password <span className="req">*</span>
+            <input name="password" type="password" autoComplete="current-password" placeholder="Password" required />
+          </label>
+          {needsCode && (
+            <label>Authenticator code
+              <input name="totp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
+            </label>
           )}
+          {error && <div className="banner bad">{error}</div>}
+          <button className="sl-login-btn" disabled={pending}>{pending ? "Signing in…" : "Login"}</button>
+          <a href="/forgot">Forgot password</a>
         </form>
       </section>
+      <p className="sl-login-copy">© Oswal Pumps Ltd. All rights reserved.</p>
     </div>
   );
 }

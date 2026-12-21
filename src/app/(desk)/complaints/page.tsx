@@ -44,7 +44,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
       <div className="page-head">
         <div>
           <p className="kicker">Complaint register</p>
-          <h1>{t("Complaints")} · {formatNumber(data.total)}</h1>
+          <h1>Complaint&apos;s List · {formatNumber(data.total)}</h1>
         </div>
         {user.caps.book && <Link className="btn" href="/complaints/book">{t("Book")}</Link>}
       </div>
@@ -69,7 +69,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         <label className="stack">{t("From")}<input name="from" aria-label={t("From")} placeholder="dd/mm/yyyy" defaultValue={filters.from ?? ""} /></label>
         <label className="stack">{t("To")}<input name="to" aria-label={t("To")} placeholder="dd/mm/yyyy" defaultValue={filters.to ?? ""} /></label>
         <label className="stack">{t("Name")}<select name="nameReview" aria-label={t("Name")} defaultValue={filters.nameReview ?? ""}><option value="">{t("Any name")}</option><option value="1">{t("Name needs review")}</option></select></label>
-        <button className="btn" type="submit">{t("Apply")}</button>
+        <button className="btn sl-search" type="submit">Search</button>
         {user.caps.export && <ExportFiltered />}
         </form>
       <div className="chips">

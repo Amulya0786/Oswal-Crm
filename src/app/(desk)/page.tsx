@@ -41,15 +41,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div>
       <ImportBanner />
       {denied && <div className="banner">That page is not part of your desk.</div>}
-      <div className="page-head">
-        <div>
-          <h1>{t(view === "desk" ? "Call centre" : view === "oem" ? "Brand desk" : view === "state" ? "State" : "All India")}</h1>
-          <p className="muted">Updated {new Date(data.updatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: false })}</p>
-        </div>
+      <div className="page-head sl-dash-tools">
         <div className="filters">
           {user.role === "ADMIN" && <Link className={view === "director" ? "btn" : "btn line"} href="/">All India</Link>}
           {user.role === "ADMIN" && <Link className={view === "state" ? "btn" : "btn line"} href="/?view=state">State</Link>}
-          {user.caps.book && <Link className="btn" href="/complaints/book">Book</Link>}
         </div>
       </div>
       {view === "state" && user.role === "ADMIN" && (
@@ -62,26 +57,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <button className="btn line">Show</button>
         </form>
       )}
-      <div className="tile-grid">
-        <Link className="tile" href="/complaints?statusGroup=active"><span>Total pending</span><b>{formatNumber(kpi.pending)}</b></Link>
-        <Link className="tile" href="/complaints?status=OPEN"><span>Total open</span><b>{formatNumber(kpi.open ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?status=ASSIGNED"><span>Assigned</span><b>{formatNumber(kpi.assigned ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?status=PENDING"><span>Pending</span><b>{formatNumber(kpi.held ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?booked=month"><span>Total login this month</span><b>{formatNumber(kpi.logged_month ?? data.monthBooked ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?closed=month"><span>Closed this month</span><b>{formatNumber(kpi.closed_month ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?happy=month"><span>Happy calling done</span><b>{formatNumber(kpi.happy_month ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?cancelled=month"><span>Cancelled</span><b>{formatNumber(kpi.cancel_month ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?statusGroup=active&callType=BREAKDOWN"><span>Pending breakdown</span><b>{formatNumber(kpi.breakdown ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?statusGroup=active&callType=INSTALLATION"><span>Pending installation</span><b>{formatNumber(kpi.installation ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?statusGroup=active&callType=INSURANCE"><span>Pending insurance</span><b>{formatNumber(kpi.insurance ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?statusGroup=active&callType=MOBILE_APP"><span>Pending mobile app</span><b>{formatNumber(kpi.mobile ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?booked=today"><span>Today login</span><b>{formatNumber(kpi.booked)}</b></Link>
-        <Link className="tile" href="/complaints?closed=today"><span>Today closed</span><b>{formatNumber(kpi.closed)}</b></Link>
-        <Link className="tile" href="/complaints?happy=today"><span>Today happy calling</span><b>{formatNumber(kpi.happy_today ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?cancelled=today"><span>Today cancelled</span><b>{formatNumber(kpi.cancel_today ?? 0)}</b></Link>
-        <Link className="tile" href="/complaints?breach=1"><span>Overdue</span><b>{formatNumber(kpi.overdue)}</b></Link>
-        <Link className="tile" href="/complaints?statusGroup=active"><span>First contact overdue</span><b>{formatNumber(kpi.first_contact ?? 0)}</b></Link>
+      <div className="sl-tiles">
+        <DashTile href="/complaints?statusGroup=active" title="Total Pending Complaints" value={kpi.pending} note="(Till Now)" icon="warn" />
+        <DashTile href="/complaints?status=OPEN" title="Total Open Complaints" value={kpi.open ?? 0} note="(Till Now)" icon="clock" />
+        <DashTile href="/complaints?status=ASSIGNED" title="Assigned Complaints" value={kpi.assigned ?? 0} note="(Till Now)" icon="people" />
+        <DashTile href="/complaints?status=PENDING" title="Pending Complaints" value={kpi.held ?? 0} note="(Till Now)" icon="clip" />
+        <DashTile href="/complaints?booked=month" title="Total Login Complaints" value={kpi.logged_month ?? data.monthBooked ?? 0} note="(Current Month)" icon="phone" />
+        <DashTile href="/complaints?closed=month" title="Closed Complaints" value={kpi.closed_month ?? 0} note="(Current Month)" icon="stars" />
+        <DashTile href="/complaints?happy=month" title="Happy Calling Done" value={kpi.happy_month ?? 0} note="(Current Month)" icon="stars" />
+        <DashTile href="/complaints?cancelled=month" title="Cancelled Complaints" value={kpi.cancel_month ?? 0} note="(Current Month)" icon="cancel" />
+        <DashTile href="/complaints?statusGroup=active&callType=BREAKDOWN" title="Total Pending Breakdown Complaints" value={kpi.breakdown ?? 0} note="(Till Now)" icon="gear" />
+        <DashTile href="/complaints?statusGroup=active&callType=INSTALLATION" title="Total Pending Installation Complaints" value={kpi.installation ?? 0} note="(Till Now)" icon="gear" />
+        <DashTile href="/complaints?statusGroup=active&callType=INSURANCE" title="Total Pending Insurance Complaints" value={kpi.insurance ?? 0} note="(Till Now)" icon="gear" />
+        <DashTile href="/complaints?statusGroup=active&callType=MOBILE_APP" title="Total Pending Mobile Application Complaints" value={kpi.mobile ?? 0} note="(Till Now)" icon="gear" />
+        <DashTile href="/complaints?booked=today" title="Today Login Complaints" value={kpi.booked} note="(Current day)" icon="phone" />
+        <DashTile href="/complaints?closed=today" title="Today Closed Complaints" value={kpi.closed} note="(Current day)" icon="stars" />
+        <DashTile href="/complaints?happy=today" title="Today Happy Calling Done" value={kpi.happy_today ?? 0} note="(Current day)" icon="stars" />
+        <DashTile href="/complaints?cancelled=today" title="Today Cancelled Complaints" value={kpi.cancel_today ?? 0} note="(Current day)" icon="cancel" />
       </div>
+      <p className="sl-sla">
+        <Link href="/complaints?breach=1">SLA overdue {formatNumber(kpi.overdue)}</Link>
+        <Link href="/complaints?statusGroup=active">First contact overdue {formatNumber(kpi.first_contact ?? 0)}</Link>
+      </p>
       {view === "desk" && (
         <div className="grid-2" style={{ marginTop: 16 }}>
           <Queue title="Booked today" rows={data.todayBooked ?? []} />
@@ -136,6 +133,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       )}
     </div>
+  );
+}
+
+function DashTile({ href, title, value, note, icon }: { href: string; title: string; value: number; note: string; icon: string }) {
+  return (
+    <Link className="sl-tile" href={href}>
+      <span className="sl-tile-copy">
+        <em>{title}</em>
+        <b>{Number(value || 0)}</b>
+        <small>{note}</small>
+      </span>
+      <span className={`sl-tile-icon sl-icon-${icon}`} aria-hidden="true" />
+    </Link>
   );
 }
 

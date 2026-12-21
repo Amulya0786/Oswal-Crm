@@ -12,19 +12,63 @@ import { BrandLogo, PageTransition, ThemeToggle } from "@/components/chrome";
 import { AlertBell } from "@/components/alert-bell";
 import { showToast } from "@/components/toast";
 
+const DOTS = ["#f0ad4e", "#5bc0de", "#5cb85c", "#d9534f", "#9b59b6", "#3498db", "#e67e22", "#1abc9c"];
+
+const MASTERS = [
+  ["pincodes", "Pincode"],
+  ["categories", "Category"],
+  ["hsn", "HSN Code"],
+  ["products", "Products"],
+  ["customers", "Customer"],
+  ["engineers", "Engineer/Service Center"],
+  ["brands", "OEM/Brand"],
+  ["issues", "Complaint Issue"],
+  ["sources", "Complaint Source"],
+  ["holds", "Complaint Hold Status"],
+  ["heads", "Pump Head"],
+  ["capacities", "HP/Capacity"],
+  ["checklist", "Check List"],
+  ["problems", "Actual Problem"],
+  ["solutions", "Actual Solution"],
+  ["beneficiaries", "Upload Beneficiary Data"],
+  ["states", "States"],
+  ["districts", "City / district"],
+  ["areas", "Area / block"],
+  ["schemes", "Scheme"],
+] as const;
+
+const REPORT_LINKS = [
+  ["/reports/employee-work", "Employee Work Summary"],
+  ["/reports/complaint-summary", "Complaint Summary"],
+  ["/reports/msedcl", "MSEDCL Complaint Details"],
+  ["/reports/hareda", "HAREDA Complaint Details"],
+  ["/reports/meda", "MEDA Complaint Details"],
+  ["/reports/technician", "Technician Wise Call Details"],
+  ["/reports/category", "Category Wise Call Details"],
+  ["/reports/nature", "Nature of Complaint Wise Call Details"],
+  ["/reports/problem", "Actual Problem of Complaint Wise Call Details"],
+  ["/reports/product", "Product Wise Call Details"],
+  ["/reports/customer-product", "Customer Product Summary"],
+  ["/reports/past-service", "Equipment Past Service"],
+  ["/reports/ageing", "Daily ageing"],
+  ["/reports/daily", "Daily summary"],
+  ["/counters/state", "State Ticket Count"],
+  ["/counters/brand", "Brand Ticket Count"],
+] as const;
+
 const GROUPS = [
   { label: "Desk", items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard }] },
   { label: "Service", items: [
-    { href: "/complaints/book", label: "Book complaint", icon: ClipboardList },
-    { href: "/complaints", label: "Complaint list", icon: ClipboardList },
-    { href: "/complaints?advanced=1", label: "Search complaint", icon: ClipboardList },
-    { href: "/complaints?status=OPEN", label: "Open", icon: ClipboardList },
-    { href: "/complaints?status=ASSIGNED", label: "Assigned", icon: ClipboardList },
-    { href: "/complaints?reassigned=1", label: "Re-assigned", icon: ClipboardList },
-    { href: "/complaints?status=PENDING", label: "Pending", icon: ClipboardList },
-    { href: "/complaints?status=CLOSED", label: "Closed", icon: ClipboardList },
-    { href: "/complaints?status=HAPPY_CALLING", label: "Happy calling done", icon: ClipboardList },
-    { href: "/complaints?status=CANCELLED", label: "Cancelled", icon: ClipboardList },
+    { href: "/complaints/book", label: "Book Complaint", icon: ClipboardList },
+    { href: "/complaints", label: "Complaint List", icon: ClipboardList },
+    { href: "/complaints?advanced=1", label: "Search Complaint New", icon: ClipboardList },
+    { href: "/complaints?status=OPEN", label: "Open Complaint", icon: ClipboardList },
+    { href: "/complaints?status=ASSIGNED", label: "Assigned Complaint", icon: ClipboardList },
+    { href: "/complaints?reassigned=1", label: "Re-Assigned Complaint", icon: ClipboardList },
+    { href: "/complaints?status=PENDING", label: "Pending Complaints", icon: ClipboardList },
+    { href: "/complaints?status=CLOSED", label: "Closed Complaint", icon: ClipboardList },
+    { href: "/complaints?status=HAPPY_CALLING", label: "Happy Calling Done", icon: ClipboardList },
+    { href: "/complaints?status=CANCELLED", label: "Cancelled Complaint", icon: ClipboardList },
     { href: "/complaints?archived=only", label: "Archived", icon: ClipboardList },
     { href: "/complaints?status=CLOSED_UNVERIFIED", label: "Closed unverified", icon: ClipboardList },
     { href: "/complaints?status=PENDING_CLOSURE", label: "Pending closure approval", icon: ClipboardList },
@@ -68,6 +112,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   const [q, setQ] = useState("");
   const [pendingRefresh, setPendingRefresh] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [menus, setMenus] = useState<Record<string, boolean>>({ Masters: false, Complaint: true, Reports: false, Security: false });
   const [hits, setHits] = useState<{ complaints: { id: string; ticketNo: string; customerName: string; status: string }[]; customers: { id: string; name: string; phone: string }[]; engineers: { id: string; name: string }[] }>({ complaints: [], customers: [], engineers: [] });
   const current = user.companies.find((company) => company.id === scope);
   const logo = current?.code === "SOLAR" ? "SOLAR" : "PUMPS";
@@ -186,12 +231,17 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
     <div className={`app ${collapsed ? "collapsed" : ""} ${navOpen ? "nav-open" : ""}`}>
       <header className="topband">
         <div className="topband-row">
-          <button type="button" className="icon-btn" aria-label="Menu" onClick={() => {
+          <button type="button" className="icon-btn sl-burger" aria-label="Menu" onClick={() => {
             if (window.matchMedia("(max-width: 900px)").matches) { setNavOpen((value) => !value); return; }
             const next = !collapsed;
             setCollapsed(next);
             window.localStorage.setItem("oswal-sidebar", next ? "collapsed" : "open");
-          }}><PanelLeft size={16} /></button>
+          }}><PanelLeft size={18} /></button>
+          <Link href="/" className="sl-header-logo" aria-label="Oswal"><BrandLogo company={logo} /></Link>
+          <div className="sl-welcome">
+            <span className="sl-home" aria-hidden="true">⌂</span>
+            <span><small>Welcome</small><b>{user.name}</b></span>
+          </div>
           <div className="switcher" aria-label="Company">
             {user.companies.map((company) => (
               <button key={company.id} className={scope === company.id ? "active" : ""} onClick={() => choose(company.id)}>
@@ -200,9 +250,11 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
             ))}
             {user.caps.allCompanies && <button className={scope === "all" ? "active" : ""} onClick={() => choose("all")}>All</button>}
           </div>
-          <Link className="btn counter-btn" href="/counters/state">State counter</Link>
-          <Link className="btn counter-btn" href="/counters/brand">Brand counter</Link>
-          <button className="search-btn" aria-label="Search" onClick={() => setOpen(true)}><Search size={16} /> {DESK_LABEL[lang].Search ?? "Search"} <kbd>Ctrl K</kbd></button>
+          <div className="sl-counters">
+            <Link className="btn counter-btn" href="/counters/state">State Ticket Counter</Link>
+            <Link className="btn counter-btn" href="/counters/brand">Brand Ticket Counter</Link>
+          </div>
+          <button className="search-btn" aria-label="Search" onClick={() => setOpen(true)}><Search size={16} /> {DESK_LABEL[lang].Search ?? "Search"}</button>
           <button type="button" className="icon-btn" aria-label="Language" onClick={() => {
             const next = lang === "hi" ? "en" : "hi";
             setLang(next);
@@ -210,14 +262,29 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
             document.cookie = `oswal_lang=${next}; path=/; max-age=31536000`;
             document.documentElement.lang = next;
           }}>{lang === "hi" ? "EN" : "हिंदी"}</button>
-          {(user.role === "ADMIN" || user.role === "STATE_HEAD") && <AlertBell />}
-          <ThemeToggle />
-          <button type="button" className="btn signout" style={{ display: "inline-flex" }} onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login"; }}>{DESK_LABEL[lang]["Sign out"]}</button>
           <span className="live-dot" title="Live" />
-          <details className="user-menu">
-            <summary>{user.name}<div className="muted" style={{ fontSize: 12, color: "#374151" }}>{ROLE_LABEL[user.role]}</div></summary>
+          <details className="user-menu sl-user">
+            <summary aria-label="Account">{user.name.slice(0, 1).toUpperCase()}</summary>
             <div className="user-pop">
-              <div style={{ padding: 8 }}>{user.email}</div>
+              <div style={{ padding: 8 }}>{user.name}<div className="muted">{ROLE_LABEL[user.role]}</div>{user.email}</div>
+              <div className="switcher" aria-label="Company">
+                {user.companies.map((company) => (
+                  <button key={company.id} className={scope === company.id ? "active" : ""} onClick={() => choose(company.id)}>
+                    <i style={{ background: company.accent }} />{company.shortName.replace("Oswal ", "")}
+                  </button>
+                ))}
+                {user.caps.allCompanies && <button className={scope === "all" ? "active" : ""} onClick={() => choose("all")}>All</button>}
+              </div>
+              <button type="button" onClick={() => setOpen(true)}>Search</button>
+              {(user.role === "ADMIN" || user.role === "STATE_HEAD") && <span className="sl-menu-alert"><AlertBell /></span>}
+              <ThemeToggle />
+              <button type="button" onClick={() => {
+                const next = lang === "hi" ? "en" : "hi";
+                setLang(next);
+                window.localStorage.setItem("oswal-lang", next);
+                document.cookie = `oswal_lang=${next}; path=/; max-age=31536000`;
+                document.documentElement.lang = next;
+              }}>{lang === "hi" ? "English" : "हिंदी"}</button>
               <Link href="/profile">{DESK_LABEL[lang].Profile}</Link>
               <Link href="/exports">{DESK_LABEL[lang].Exports}</Link>
               <Link href="/field">{DESK_LABEL[lang]["Technician app"]}</Link>
@@ -231,34 +298,63 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
       </header>
       <div className="workspace">
         <aside className="sidebar">
-          <Link href="/" className="side-brand" aria-label="Oswal">
-            <BrandLogo company={logo} collapsed={collapsed} />
-          </Link>
-          {groups.map((group) => (
-            <div key={group.label}>
-              <div className="side-group">{DESK_LABEL[lang][group.label] ?? group.label}</div>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const url = new URL(item.href, "http://desk");
-                const matchesPath = pendingHref
-                  ? false
-                  : url.pathname === "/"
-                    ? path === "/"
-                    : url.pathname === "/complaints"
-                      ? path === "/complaints"
-                        && (params.get("status") ?? "") === (url.searchParams.get("status") ?? "")
-                        && (params.get("reassigned") ?? "") === (url.searchParams.get("reassigned") ?? "")
-                        && (params.get("advanced") ?? "") === (url.searchParams.get("advanced") ?? "")
-                        && (params.get("archived") ?? "") === (url.searchParams.get("archived") ?? "")
-                      : url.pathname === "/reports"
-                        ? path === "/reports" || (path.startsWith("/reports/") && !path.startsWith("/reports/daily") && !path.startsWith("/reports/ageing"))
-                        : path === url.pathname || path.startsWith(`${url.pathname}/`);
-                const active = pendingHref ? item.href === pendingHref : matchesPath;
-                const label = DESK_LABEL[lang][item.label] ?? item.label;
-                return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`side-link ${active ? "active" : ""}`} onClick={() => { setPendingHref(item.href); setNavOpen(false); }}><Icon size={16} /><span>{label}</span></Link>;
-              })}
+          <Link href="/" className={`side-link ${path === "/" ? "active" : ""}`}><LayoutDashboard size={16} /><span>Dashboard</span></Link>
+          {user.caps.masterView && (
+            <div className="sl-nav">
+              <button type="button" className={`side-link sl-parent ${path.startsWith("/masters") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Masters: !current.Masters }))}>
+                <Library size={16} /><span>Masters</span><i>{menus.Masters ? "‹" : "›"}</i>
+              </button>
+              {menus.Masters && MASTERS.map(([key, label], index) => (
+                <Link key={key} href={`/masters/${key}`} className={`side-sub ${path === `/masters/${key}` ? "active" : ""}`} onClick={() => setNavOpen(false)}>
+                  <i style={{ background: DOTS[index % DOTS.length] }} />{label}
+                </Link>
+              ))}
             </div>
-          ))}
+          )}
+          <div className="sl-nav">
+            <button type="button" className={`side-link sl-parent ${path.startsWith("/complaints") || path.startsWith("/assign") || path.startsWith("/customers") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Complaint: !current.Complaint }))}>
+              <Users size={16} /><span>Complaint</span><i>{menus.Complaint ? "‹" : "›"}</i>
+            </button>
+            {menus.Complaint && (groups.find((group) => group.label === "Service")?.items ?? []).map((item, index) => {
+              const url = new URL(item.href, "http://desk");
+              const matchesPath = url.pathname === "/complaints"
+                ? path === "/complaints"
+                  && (params.get("status") ?? "") === (url.searchParams.get("status") ?? "")
+                  && (params.get("reassigned") ?? "") === (url.searchParams.get("reassigned") ?? "")
+                  && (params.get("advanced") ?? "") === (url.searchParams.get("advanced") ?? "")
+                  && (params.get("archived") ?? "") === (url.searchParams.get("archived") ?? "")
+                : path === url.pathname || path.startsWith(`${url.pathname}/`);
+              return (
+                <Link key={item.href} href={item.href} className={`side-sub ${matchesPath ? "active" : ""}`} onClick={() => { setPendingHref(item.href); setNavOpen(false); }}>
+                  <i style={{ background: DOTS[index % DOTS.length] }} />{item.label}
+                </Link>
+              );
+            })}
+          </div>
+          {user.caps.report && (
+            <div className="sl-nav">
+              <button type="button" className={`side-link sl-parent ${path.startsWith("/reports") || path.startsWith("/counters") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Reports: !current.Reports }))}>
+                <BarChart3 size={16} /><span>Reports</span><i>{menus.Reports ? "‹" : "›"}</i>
+              </button>
+              {menus.Reports && REPORT_LINKS.filter(([href]) => href !== "/reports/daily" || user.caps.analytics).map(([href, label], index) => (
+                <Link key={href} href={href} className={`side-sub ${path === href ? "active" : ""}`} onClick={() => setNavOpen(false)}>
+                  <i style={{ background: DOTS[index % DOTS.length] }} />{label}
+                </Link>
+              ))}
+            </div>
+          )}
+          <div className="sl-nav">
+            <button type="button" className={`side-link sl-parent ${path.startsWith("/security") || path.startsWith("/settings") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Security: !current.Security }))}>
+              <Shield size={16} /><span>Security</span><i>{menus.Security ? "‹" : "›"}</i>
+            </button>
+            {menus.Security && (groups.find((group) => group.label === "Admin")?.items ?? []).map((item, index) => (
+              <Link key={item.href} href={item.href} className={`side-sub ${path === item.href || path.startsWith(`${item.href}/`) ? "active" : ""}`} onClick={() => setNavOpen(false)}>
+                <i style={{ background: DOTS[index % DOTS.length] }} />{item.label}
+              </Link>
+            ))}
+            {menus.Security && user.caps.analytics && <Link href="/performance" className={`side-sub ${path === "/performance" ? "active" : ""}`}><i style={{ background: DOTS[2] }} />Technician score</Link>}
+          </div>
+          <p className="sl-version">Version : 2.1</p>
         </aside>
         <main className="main">
           <nav className="crumbs" aria-label="Breadcrumb">
@@ -270,6 +366,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
             ))}
           </nav>
           <PageTransition path={path}>{children}</PageTransition>
+          <p className="sl-footer">© Oswal Pumps Ltd. All rights reserved.</p>
         </main>
       </div>
       {open && (

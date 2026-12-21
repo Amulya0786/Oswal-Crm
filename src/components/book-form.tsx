@@ -35,7 +35,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [engineerId, setEngineerId] = useState("");
   const [assignMode] = useState<"none">("none");
   const [step, setStep] = useState(1);
-  const [split, setSplit] = useState(false);
+  const [split, setSplit] = useState(true);
   const [areaQuery, setAreaQuery] = useState("");
   const [areaHits, setAreaHits] = useState<{ id: string; label: string }[]>([]);
   const [error, setError] = useState("");
@@ -383,7 +383,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         <p>Assignment happens after this complaint is saved.</p>
         <div className="step-bar">
           {!split && <button type="button" className="btn line" onClick={() => setStep(4)}>Back</button>}
-          <button className="btn" disabled={pending}>{pending ? "Booking…" : "Save complaint"}</button>
+          <button className="btn" disabled={pending}>{pending ? "Booking…" : "Submit"}</button>
+          <button type="button" className="btn line" onClick={() => window.location.reload()}>Reset</button>
         </div>
       </section>
       </div>

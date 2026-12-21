@@ -465,3 +465,78 @@ table th a { color: #fff; }
   border-left-color: #C00000;
 }
 @keyframes desk-load { 50% { width: 18%; opacity: 0.55; } }
+
+/* Smartlogics replica */
+.sl-login { min-height: 100vh; background: #fff; display: grid; place-items: center; position: relative; overflow: hidden; font-family: var(--font); }
+.sl-login-art { position: absolute; left: -40px; top: 18%; width: 420px; height: 420px; }
+.sl-hex { position: absolute; clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%); }
+.sl-hex-blue { width: 280px; height: 320px; left: 0; top: 70px; background: #7eb6d9; opacity: 0.85; }
+.sl-hex-peach { width: 250px; height: 280px; left: 120px; top: 10px; background: #f3d2b3; }
+.sl-hex-mark { position: absolute; left: 168px; top: 108px; color: #fff; font-size: 72px; font-weight: 700; letter-spacing: -2px; }
+.sl-login-card { position: relative; z-index: 1; display: grid; grid-template-columns: 220px 280px; background: #fff; border-radius: 4px; box-shadow: 0 8px 28px rgba(0,0,0,.12); padding: 22px 18px; gap: 8px; }
+.sl-login-brand { display: grid; place-items: center; text-align: center; padding: 8px; }
+.sl-login-brand img { width: 150px; height: auto; }
+.sl-login-brand p, .sl-login-brand small { margin: 4px 0 0; color: #555; font-size: 11px; }
+.sl-login-form { display: grid; gap: 8px; }
+.sl-login-form h1 { margin: 0; font-size: 18px; font-weight: 700; color: #333; }
+.sl-login-form p { margin: 0 0 4px; color: #777; font-size: 12px; }
+.sl-login-form label { display: block; font-size: 12px; color: #444; font-weight: 600; }
+.sl-login-form input, .sl-login-form select { display: block; width: 100%; height: 32px; margin-top: 3px; border: 1px solid #d5d5d5; border-radius: 2px; padding: 4px 8px; background: #fff; font-weight: 400; }
+.sl-login-brand img { width: 168px; }
+.crumbs { display: none; }
+.book-layout { display: block; }
+.book-layout .submit-bar { position: static; margin-top: 12px; }
+.book-split .form-section { min-width: 0; }
+.serial-actions { height: auto; flex-wrap: wrap; }
+.topband-row > .switcher, .topband-row > .search-btn, .topband-row > .icon-btn:not(.sl-burger), .topband-row > .live-dot { display: none; }
+.sl-login-btn { justify-self: start; background: #2f80ed; color: #fff; border: 0; border-radius: 3px; padding: 6px 16px; font-weight: 600; min-height: 32px; }
+.sl-login-form a { font-size: 12px; color: #2f80ed; }
+.sl-login-copy { position: absolute; bottom: 18px; color: #888; font-size: 12px; }
+.topband { background: #fff; }
+.topband-row { min-height: 58px; gap: 10px; }
+.sl-header-logo .logo-full { height: 46px; width: auto; padding: 0; border-radius: 0; background: transparent; }
+.sl-welcome { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.sl-welcome small { display: block; color: #888; font-size: 11px; }
+.sl-welcome b { display: block; font-size: 13px; color: #333; }
+.sl-home { width: 28px; height: 28px; border-radius: 50%; background: #2f80ed; color: #fff; display: grid; place-items: center; font-size: 14px; }
+.sl-counters { display: flex; gap: 8px; margin-left: auto; }
+.sl-user summary { width: 36px; height: 36px; border-radius: 50%; background: #2f80ed; color: #fff; display: grid; place-items: center; font-weight: 700; }
+.sidebar { background: #fff; }
+.sl-nav { display: grid; }
+.sl-parent { width: 100%; border: 0; background: transparent; text-align: left; }
+.sl-parent i { margin-left: auto; font-style: normal; color: #999; }
+.side-sub { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 28px; color: #444; text-decoration: none; font-size: 12px; }
+.side-sub i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.side-sub.active, .side-sub:hover { background: #f4f6fa; color: #2f80ed; }
+.sl-version { margin: 16px 14px; color: #999; font-size: 11px; }
+.sl-footer { margin-top: 28px; color: #999; font-size: 12px; }
+.main { background: #F4F6FA; }
+.sl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.sl-tile { display: flex; justify-content: space-between; gap: 8px; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 14px 14px 12px; text-decoration: none; min-height: 108px; color: #333; }
+.sl-tile em { display: block; font-style: normal; font-size: 13px; color: #555; line-height: 1.25; }
+.sl-tile b { display: block; margin-top: 8px; font-size: 28px; font-weight: 700; color: #222; line-height: 1; }
+.sl-tile small { display: block; margin-top: 8px; color: #999; font-size: 11px; }
+.sl-tile-icon { width: 46px; height: 46px; flex: none; border-radius: 8px; background: #f7f7f7 center/28px no-repeat; }
+.sl-icon-warn { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23f0ad4e' d='M24 6 44 40H4z'/%3E%3Ctext x='24' y='34' text-anchor='middle' font-size='18' fill='%23fff'%3E!%3C/text%3E%3Ccircle cx='36' cy='34' r='8' fill='%232f80ed'/%3E%3C/svg%3E"); }
+.sl-icon-clock { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='22' cy='24' r='14' fill='none' stroke='%23f0ad4e' stroke-width='3'/%3E%3Cpath d='M22 16v9l6 3' stroke='%23f0ad4e' stroke-width='3' fill='none'/%3E%3Ccircle cx='36' cy='34' r='8' fill='%232f80ed'/%3E%3C/svg%3E"); }
+.sl-icon-people { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='18' cy='16' r='6' fill='%235bc0de'/%3E%3Ccircle cx='30' cy='18' r='5' fill='%23f0ad4e'/%3E%3Cpath d='M8 36c2-8 18-8 20 0' fill='%235bc0de'/%3E%3C/svg%3E"); }
+.sl-icon-clip { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='12' y='8' width='24' height='32' rx='2' fill='%23d9534f'/%3E%3Crect x='16' y='16' width='16' height='3' fill='%23fff'/%3E%3Crect x='16' y='22' width='16' height='3' fill='%23fff'/%3E%3C/svg%3E"); }
+.sl-icon-phone { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23e67e22' d='M14 10c8 0 10 6 10 10l-4 2c2 6 6 10 12 12l2-4c4 0 10 2 10 10v4H14z'/%3E%3C/svg%3E"); }
+.sl-icon-stars { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23f0ad4e' d='m16 8 2 5 5 .5-4 3.5 1.2 5L16 19l-4.2 3 1.2-5-4-3.5 5-.5z'/%3E%3Cpath fill='%23f0ad4e' d='m30 14 1.6 4 4 .4-3 2.6 1 4L30 23l-3.6 2 1-4-3-2.6 4-.4z'/%3E%3Crect x='18' y='30' width='6' height='10' fill='%235bc0de'/%3E%3Crect x='26' y='26' width='6' height='14' fill='%23f0ad4e'/%3E%3C/svg%3E"); }
+.sl-icon-cancel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='12' y='8' width='20' height='28' rx='2' fill='%235bc0de'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%232f80ed'/%3E%3Cpath d='M29 32h6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E"); }
+.sl-icon-gear { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='14' fill='%232f80ed'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23fff'/%3E%3Cpath d='M22 14h4v6h-4zm0 14h4v6h-4zM14 22h6v4h-6zm14 0h6v4h-6z' fill='%232f80ed'/%3E%3C/svg%3E"); }
+.sl-sla { display: flex; gap: 16px; margin: 12px 0 0; font-size: 12px; }
+.sl-sla a { color: #2f80ed; }
+.sl-dash-tools { margin-bottom: 8px; }
+.sl-book-banner { display: inline-block; background: #5bc0de; color: #fff; padding: 6px 12px; border-radius: 3px; font-size: 13px; margin-bottom: 10px; }
+.book-split { background: transparent; }
+.form-section.panel { background: #fff; border: 1px solid #e6e6e6; box-shadow: none; }
+.btn.sl-search { background: #5a4636; color: #fff; }
+.btn.export-btn { background: #c4a35a; color: #fff; border: 0; }
+.sl-filter-card, #complaint-filters { background: #fff; border: 1px solid #e6e6e6; padding: 12px; }
+table th { background: #212529; color: #fff; }
+table td a { color: #2f80ed; }
+.sl-total td { font-weight: 700; background: #f7f7f7; }
+.page-head h1 { font-size: 20px; font-weight: 700; color: #333; }
+@media (max-width: 1100px) { .sl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sl-login-card { grid-template-columns: 1fr; } .sl-login-art { display: none; } }
+@media (max-width: 700px) { .sl-tiles { grid-template-columns: 1fr; } .sl-counters { margin-left: 0; } }
