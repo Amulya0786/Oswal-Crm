@@ -4,6 +4,8 @@ import { prisma } from "@/server/db";
 import { listComplaints } from "@/server/query";
 import { filtersFromRecord } from "@/server/scope";
 import { ComplaintFeed, SaveView } from "@/components/complaint-tools";
+import { AutoBalance } from "@/components/auto-balance";
+import { SplitReview } from "@/components/split-review";
 import { CALL_TYPES, SOURCES, STATUSES } from "@/lib/labels";
 import { PORTALS } from "@/lib/portal";
 import { ExportFiltered } from "@/components/export-filtered";
@@ -53,19 +55,33 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         {user.caps.book && <Link className="btn" href="/complaints/book">{t("Book")}</Link>}
       </div>
       <nav className="view-tabs" aria-label="Complaint queues">
-        <Link className={!filters.status && !filters.penalty && !filters.video && !filters.archived && filters.reassigned !== "1" && (filters.statusGroup === "active" || !filters.statusGroup) ? "active" : ""} href="/complaints?statusGroup=active">All Open <b>{overview.allOpen}</b></Link>
+        <Link className={!filters.status && !filters.penalty && !filters.video && !filters.today && !filters.insuranceOld && (filters.statusGroup === "active" || !filters.statusGroup) ? "active" : ""} href="/complaints?statusGroup=active">All Open <b>{overview.allOpen}</b></Link>
         <Link className={filters.status === "OPEN" ? "active" : ""} href="/complaints?status=OPEN">Unassigned <b>{overview.unassigned}</b></Link>
-        <Link className={filters.status === "ASSIGNED" ? "active" : ""} href="/complaints?status=ASSIGNED">Assigned <b>{overview.assigned}</b></Link>
-        <Link className={filters.status === "PENDING" ? "active" : ""} href="/complaints?status=PENDING">Pending <b>{overview.pending}</b></Link>
         <Link className={filters.penalty === "1" ? "active" : ""} href="/complaints?penalty=1">Penalty Risk <b>{overview.penaltyRisk}</b></Link>
         <Link className={filters.video === "pending" ? "active" : ""} href="/complaints?video=pending">Video Pending <b>{overview.videoPending}</b></Link>
+        <Link className={filters.insuranceOld === "1" ? "active" : ""} href="/complaints?insuranceOld=1">Insurance &gt;30d <b>{overview.insuranceOld}</b></Link>
         <Link className={filters.status === "CLOSED" ? "active" : ""} href="/complaints?status=CLOSED">Closed <b>{overview.closed}</b></Link>
-        <Link className={filters.status === "HAPPY_CALLING" ? "active" : ""} href="/complaints?status=HAPPY_CALLING">Happy Calling <b>{overview.happy}</b></Link>
-        <Link className={filters.status === "CANCELLED" ? "active" : ""} href="/complaints?status=CANCELLED">Cancelled <b>{overview.cancelled}</b></Link>
-        <Link className={filters.archived === "only" ? "active" : ""} href="/complaints?archived=only">Archived <b>{overview.archived}</b></Link>
-        <Link className={filters.status === "PENDING_CLOSURE" ? "active" : ""} href="/complaints?status=PENDING_CLOSURE">Pending Closure <b>{overview.pendingClosure}</b></Link>
-        <Link className={filters.reassigned === "1" ? "active" : ""} href="/complaints?reassigned=1">Re-Assigned <b>{overview.reassigned}</b></Link>
-        <Link className={filters.status === "CLOSED_UNVERIFIED" ? "active" : ""} href="/complaints?status=CLOSED_UNVERIFIED">Closed unverified <b>{overview.closedUnverified}</b></Link>
+        <Link className={filters.today === "1" ? "active" : ""} href="/complaints?today=1">Needs Action Today</Link>
+        <details className="more-views">
+          <summary>More Views ▾</summary>
+          <Link href="/complaints?status=HAPPY_CALLING">Happy Calling</Link>
+          <Link href="/complaints?status=CANCELLED">Cancelled</Link>
+          <Link href="/complaints?archived=only">Archived</Link>
+          <Link href="/complaints?status=PENDING_CLOSURE">Pending Closure</Link>
+        </details>
+      </nav>
+      <div className="summary-strip">
+        <span>{data.total} tickets</span>
+        <span>{data.rows.filter((row) => row.penaltyRupees > 0).length} Penalty Active</span>
+        <span>₹{data.rows.reduce((sum, row) => sum + row.penaltyRupees, 0)} exposure</span>
+        <span>{data.rows.filter((row) => row.stale).length} Stale &gt;5d</span>
+      </div>
+      <nav className="view-tabs" aria-label="Sort presets">
+        <Link href={`/complaints?${search ? `${search}&` : ""}sort=penalty`}>Highest ₹ Penalty First</Link>
+        <Link href={`/complaints?${search ? `${search}&` : ""}sort=oldest`}>Oldest First</Link>
+        <Link href={`/complaints?${search ? `${search}&` : ""}sort=stale`}>Stale &gt;5d</Link>
+        <Link href={`/complaints?${search ? `${search}&` : ""}sort=newest`}>Newest First</Link>
+        <a className="btn line" href={`/api/desk/complaints-xlsx?${search}`}>Export Excel</a>
       </nav>
       <form className="filter-panel" action="/complaints" id="complaint-filters">
         {filters.reassigned === "1" && <input type="hidden" name="reassigned" value="1" />}
@@ -77,7 +93,9 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         {filters.serialPending === "1" && <input type="hidden" name="serialPending" value="1" />}
         {filters.audit === "1" && <input type="hidden" name="audit" value="1" />}
         <div className="filter-bar">
-          <label className="stack">{t("Search")}<input name="q" aria-label={t("Search")} defaultValue={filters.q ?? ""} autoFocus={sp.advanced === "1"} placeholder="Ticket, name, phone, serial" /></label>
+          <label className="stack">{t("Search")}<input name="q" aria-label={t("Search")} defaultValue={filters.q ?? ""} autoFocus={sp.advanced === "1"} placeholder="Ticket, name, phone, serial, or paste ticket IDs" /></label>
+          {filters.sort && <input type="hidden" name="sort" value={filters.sort} />}
+          {filters.today === "1" && <input type="hidden" name="today" value="1" />}
           <label className="stack">{t("Status")}<select name="status" aria-label={t("Status")} defaultValue={filters.status ?? ""}><option value="">{t("Any status")}</option>{STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="stack">{t("State")}<select name="stateId" aria-label={t("State")} defaultValue={filters.stateId ?? ""}><option value="">{t("Any state")}</option>{states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}</select></label>
           <label className="stack">Portal / Brand<select name="portal" aria-label="Portal" defaultValue={filters.portal ?? ""}><option value="">Any portal</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -113,10 +131,12 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         {views.map((view) => {
           const saved = JSON.parse(view.filters) as Record<string, string>;
           const params = new URLSearchParams(saved);
-          return <Link className="chip" key={view.id} href={`/complaints?${params.toString()}`}>{view.name}</Link>;
+          return <span className="chip" key={view.id}><Link href={`/complaints?${params.toString()}`}>{view.name}</Link></span>;
         })}
         <SaveView />
       </div>
+      {filters.status === "OPEN" && user.caps.assign && <AutoBalance />}
+      <SplitReview rows={data.rows} />
       <ComplaintFeed key={search} initial={data.rows} nextCursor={data.nextCursor} search={search} engineers={engineers} problems={problems} solutions={solutions} can={user.caps} />
     </div>
   );

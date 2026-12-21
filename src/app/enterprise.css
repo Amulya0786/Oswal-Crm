@@ -17,6 +17,13 @@ body, .app, .main { background: #f8fafc; color: #0f172a; }
 .mono { font-variant-numeric: tabular-nums; }
 
 .sync-bar { position: sticky; top: 0; z-index: 3; }
+.summary-strip { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.more-views { display: inline-block; }
+.more-views a { display: block; padding: 4px 8px; }
+.complaint-seven { width: 100%; }
+.complaint-seven td, .complaint-seven th { vertical-align: top; font-size: 12px; }
+.split-review { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.split-review iframe { width: 100%; min-height: 640px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
 @media (min-width: 901px) { .sl-burger { display: none; } }
 .book-workspace { display: grid; gap: 16px; padding-bottom: 88px; }
 .book-intake, .book-success, .book-sticky { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }

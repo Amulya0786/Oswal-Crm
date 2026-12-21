@@ -465,7 +465,7 @@ const actionSchema = z.object({
 export async function getComplaint(user: SessionUser, scope: string, idOrTicket: string) {
   const row = await prisma.complaint.findFirst({
     where: idOrTicket.toUpperCase().startsWith("OPL")
-      ? { ticketNo: idOrTicket.toUpperCase() }
+      ? { ticketNo: { in: (await import("@/lib/ticket")).ticketAliases(idOrTicket) } }
       : { OR: [{ id: idOrTicket }, { ticketNo: idOrTicket }] },
     include: {
       events: { orderBy: { at: "desc" }, take: 200 },

@@ -62,7 +62,7 @@ export function classifyInbound(text: string):
   const upper = raw.toUpperCase();
   if (OPT_OUT.has(upper) || OPT_OUT.has(raw) || upper === "STOP ALL") return { kind: "optout" };
   if (upper === "START" || raw === "शुरू") return { kind: "optin" };
-  const ticket = raw.toUpperCase().match(/\bOPL\d{6,}\b/);
+  const ticket = raw.toUpperCase().match(/\bOPL-?\d{6}-?\d{3,}\b/);
   if (ticket) return { kind: "ticket", ticketNo: ticket[0] };
   const phone = normalizePhone(raw);
   if (phone.length === 10 && /^\d+$/.test(raw.replace(/\D/g, "")) && raw.replace(/\D/g, "").length >= 10) return { kind: "phone", phone };

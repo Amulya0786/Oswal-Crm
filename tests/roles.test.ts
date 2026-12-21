@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTicketNo } from "../src/lib/ticket";
+import { formatTicketNo, parseTicketNo } from "../src/lib/ticket";
 import { whatsAppPostAllowed } from "../src/server/whatsapp";
 import { capabilities } from "../src/server/auth";
 import { canSee } from "../src/server/scope";
@@ -104,9 +104,11 @@ describe("roles", () => {
 describe("ticket numbers and webhook", () => {
   it("uses three digits through 999 and grows after that", () => {
     const day = new Date("2026-11-01T10:00:00+05:30");
-    expect(formatTicketNo(day, 7)).toMatch(/007$/);
-    expect(formatTicketNo(day, 999)).toMatch(/999$/);
-    expect(formatTicketNo(day, 1000)).toMatch(/1000$/);
+    expect(formatTicketNo(day, 7)).toBe("OPL-261101-007");
+    expect(formatTicketNo(day, 999)).toBe("OPL-261101-999");
+    expect(formatTicketNo(day, 1000)).toBe("OPL-261101-1000");
+    expect(parseTicketNo("OPL261101007")).toEqual({ dateKey: "261101", seq: 7 });
+    expect(parseTicketNo("OPL-261101-007")).toEqual({ dateKey: "261101", seq: 7 });
   });
 
   it("rejects a WhatsApp post in production when no secret is set", () => {

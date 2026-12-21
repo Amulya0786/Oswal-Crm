@@ -134,10 +134,14 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
   const parts: Prisma.Sql[] = [];
   const status = col(alias, "status");
   const book = col(alias, "bookDate");
-  const q = filters.q?.trim().slice(0, 80);
-  if (q && q.length >= 2) {
+  const q = filters.q?.trim().slice(0, 2000);
+  const pasted = (filters.q ?? "").toUpperCase().match(/OPL-?\d{6}-?\d{3,}/g) ?? [];
+  if (pasted.length >= 2) {
+    const aliases = pasted.flatMap((ticket) => [ticket, ticket.replace(/-/g, ""), ticket.replace(/^OPL(\d{6})(\d{3,})$/, "OPL-$1-$2")]);
+    parts.push(Prisma.sql`${col(alias, "ticketNo")} IN (${Prisma.join([...new Set(aliases)])})`);
+  } else if (q && q.length >= 2) {
     const pattern = like(q);
-    const compact = q.replace(/\s/g, "");
+    const compact = q.replace(/[\s-]/g, "");
     const ticketPattern = /^OPL/i.test(compact) ? `${compact.toUpperCase()}%` : pattern;
     // Both serial columns have a trigram index. serialNorm is stored without spaces or dashes, so match that form too.
     const serialQuery = normaliseSerial(q);
@@ -146,6 +150,7 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
       : Prisma.sql`OR ${col(alias, "serialNo")} ILIKE ${pattern} ESCAPE '\\'`;
     parts.push(Prisma.sql`(
       ${col(alias, "ticketNo")} ILIKE ${ticketPattern} ESCAPE '\\'
+      OR ${col(alias, "ticketNo")} ILIKE ${/^OPL/i.test(compact) ? `${compact.toUpperCase().replace(/^OPL(\d{6})(\d+)$/, "OPL-$1-$2")}%` : pattern} ESCAPE '\\'
       OR ${col(alias, "customerName")} ILIKE ${pattern} ESCAPE '\\'
       OR ${col(alias, "phone")} ILIKE ${pattern} ESCAPE '\\'
       ${serialSql}
@@ -225,6 +230,13 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
   if (filters.video === "pending") {
     parts.push(Prisma.sql`${col(alias, "portal")} = 'MSEDCL' AND ${status} IN (${Prisma.join(ACTIVE)}) AND (${col(alias, "msedclVideoUrl")} IS NULL OR ${col(alias, "msedclVideoUrl")} = '') AND NOT EXISTS (SELECT 1 FROM "FieldMedia" m WHERE m."complaintId" = ${col(alias, "id")} AND UPPER(m.kind) IN ('SITE_VIDEO', 'VIDEO'))`);
   }
+  if (filters.today === "1") {
+    parts.push(Prisma.sql`(
+      (${col(alias, "portal")} IN ('MSEDCL','HAREDA','MEDA','PM_KUSUM') AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -6)})
+      OR (${status} IN ('CLOSED','HAPPY_CALLING') AND ${col(alias, "portal")} IN ('MSEDCL','HAREDA','MEDA') AND (${col(alias, "portalStatus")} IS NULL OR ${col(alias, "portalStatus")} NOT ILIKE '%close%'))
+      OR (${col(alias, "callType")} = 'INSURANCE' AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -30)})
+    )`);
+  }
   if (filters.audit === "1") {
     parts.push(Prisma.sql`(
       (${col(alias, "closedAt")} IS NOT NULL AND ${col(alias, "assignedAt")} IS NOT NULL AND ${col(alias, "closedAt")} - ${col(alias, "assignedAt")} < interval '10 minutes' AND NOT EXISTS (SELECT 1 FROM "VisitCheck" v WHERE v."complaintId" = ${col(alias, "id")} AND v.kind = 'ARRIVE'))
@@ -293,6 +305,7 @@ export function filtersFromRecord(input: Record<string, string | string[] | unde
     video: one("video"),
     insuranceOld: one("insuranceOld"),
     audit: one("audit"),
+    today: one("today"),
     sort: one("sort"),
     dir: one("dir"),
     page: num("page"),

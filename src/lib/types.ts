@@ -101,6 +101,7 @@ export type ComplaintFilters = {
   video?: string;
   insuranceOld?: string;
   audit?: string;
+  today?: string;
   page?: number;
   pageSize?: number;
   cursor?: string;

@@ -111,6 +111,10 @@ type RawRow = {
   source: string;
   closedAt: Date | null;
   schemeName: string | null;
+  holdReason: string | null;
+  updatedAt: Date;
+  categoryName: string | null;
+  portalStatus: string | null;
 };
 
 export type ListRow = {
@@ -149,6 +153,11 @@ export type ListRow = {
   serialPending: boolean;
   schemeName: string | null;
   auditFlag?: boolean;
+  holdReason?: string | null;
+  updatedAt?: string;
+  categoryName?: string | null;
+  portalStatus?: string | null;
+  stale?: boolean;
 };
 
 function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Map<string, string>): ListRow {
@@ -197,6 +206,11 @@ function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Ma
     serialPending: Boolean(row.serialPending),
     schemeName: row.schemeName,
     auditFlag: false,
+    holdReason: row.holdReason,
+    updatedAt: new Date(row.updatedAt).toISOString(),
+    categoryName: row.categoryName,
+    portalStatus: row.portalStatus,
+    stale: Date.now() - new Date(row.updatedAt).getTime() > 5 * 86400000,
   };
 }
 
@@ -205,7 +219,7 @@ const LIST_COLUMNS = Prisma.raw(`
   "callType", "productDetails", "natureText", "assignedName", "status", "priority",
   "companyId", "saralId", "portal", "portalNo", "engineerId", "finalStatus", "scheduleDate", "brandName",
   "slaDueAt", "serialNo", "serialPending", "repeatFlag", "repeatReason", "escalationLevel", "source",
-  "closedAt", "schemeName"
+  "closedAt", "schemeName", "holdReason", "updatedAt", "categoryName", "portalStatus"
 `);
 
 function listCountKey(user: SessionUser, scope: string, filters: ComplaintFilters) {
@@ -243,7 +257,7 @@ export async function listComplaints(user: SessionUser, scope: string, filters: 
       SELECT ${LIST_COLUMNS}
       FROM "Complaint"
       WHERE ${where} ${cursorSql}
-      ORDER BY "bookDate" DESC, "id" DESC
+      ORDER BY ${filters.sort === "oldest" || filters.sort === "penalty" ? Prisma.sql`"bookDate" ASC` : filters.sort === "stale" ? Prisma.sql`"updatedAt" ASC` : Prisma.sql`"bookDate" DESC`}, "id" DESC
       LIMIT ${pageSize}
     `,
     prisma.company.findMany({ select: { id: true, shortName: true } }),

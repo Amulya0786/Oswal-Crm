@@ -9,6 +9,19 @@ import { NameReviewChip } from "@/components/name-review";
 import { formatDay } from "@/lib/time";
 import { ClickToCall } from "@/components/click-to-call";
 
+function blockerPill(row: ListRow) {
+  if (row.status !== "PENDING" && row.status !== "PENDING_CLOSURE") return null;
+  const reason = (row.holdReason ?? "").toLowerCase();
+  const label = reason.includes("spare") ? "Waiting Spares" : reason.includes("video") ? "Waiting Video" : reason.includes("insurance") || reason.includes("doc") ? "Insurance Docs" : reason.includes("access") ? "Site Access" : "Farmer Unavailable";
+  return <span className="pill warn">{label}</span>;
+}
+
+function portalWarning(row: ListRow) {
+  const closed = row.status === "CLOSED" || row.status === "HAPPY_CALLING";
+  const portalOpen = Boolean(row.portal && row.portal !== "NONE" && !(row.portalStatus ?? "").toLowerCase().includes("close"));
+  return closed && portalOpen;
+}
+
 type Engineer = { id: string; name: string };
 type Named = { id: string; name: string };
 
@@ -84,45 +97,32 @@ export function ComplaintTable({
               {engineers.map((engineer) => <option key={engineer.id} value={engineer.id}>{engineer.name}</option>)}
             </select>
           )}
-          {can.hold && <button className="btn line" onClick={() => bulk({ action: "hold", reason: "Bulk hold" })}>Hold</button>}
-          <button className="btn line" onClick={() => exportSelected()}>Export page</button>
+          {can.hold && <button className="btn line" onClick={() => bulk({ action: "hold", reason: "Waiting Spares" })}>Bulk Update Status</button>}
+          <button className="btn line" onClick={async () => {
+            const response = await fetch("/api/desk/chase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked }) });
+            const body = await response.json();
+            setMessage(response.ok ? `Chase nudge logged for ${body.messages?.length ?? 0} engineers` : body.error);
+            const link = body.messages?.[0]?.wa;
+            if (link) window.open(link, "_blank");
+          }}>Chase Engineer</button>
+          <button className="btn line" onClick={() => exportSelected()}>Export Selected</button>
         </div>
       )}
       <div className="table-toolbar">
         <button type="button" className="btn line" onClick={() => setDense((value) => { const next = !value; window.localStorage.setItem("oswal-density", next ? "compact" : "comfortable"); return next; })}>{dense ? "Comfortable rows" : "Compact rows"}</button>
       </div>
       <div className={`table-wrap ${dense ? "table-dense" : ""}`}>
-        <table className="complaint-grid">
-          <colgroup>
-            <col className="col-check" />
-            <col className="col-ticket" />
-            <col className="col-date" />
-            <col className="col-customer" />
-            <col className="col-mobile" />
-            <col className="col-place" />
-            <col className="col-call" />
-            <col className="col-product" />
-            <col className="col-assigned" />
-            <col className="col-status" />
-            <col className="col-portal" />
-            <col className="col-age" />
-            <col className="col-action" />
-          </colgroup>
+        <table className="complaint-grid complaint-seven">
           <thead>
             <tr>
-              <th className="col-check"></th>
-              <th className="col-ticket">Comp. No</th>
-              <th className="col-date">Book date</th>
-              <th className="col-customer">Customer</th>
-              <th className="col-mobile">Mobile</th>
-              <th className="col-place">District</th>
-              <th className="col-call">Call type</th>
-              <th className="col-product">Product</th>
-              <th className="col-assigned">Assigned</th>
-              <th className="col-status">Status</th>
-              <th className="col-portal">Portal</th>
-              <th className="col-age">Age</th>
-              <th className="col-action"></th>
+              <th></th>
+              <th>Ticket &amp; Portal</th>
+              <th>Beneficiary &amp; Location</th>
+              <th>Product &amp; Fault</th>
+              <th>Ageing &amp; Penalty</th>
+              <th>Status &amp; Blocker</th>
+              <th>Assigned &amp; Activity</th>
+              <th>Quick Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -130,23 +130,18 @@ export function ComplaintTable({
               <tr><td colSpan={13}><div className="empty-inline"><b>The register is empty</b><span>Book the first call, or clear the filters. Nothing is hidden.</span></div></td></tr>
             )}
             {rows.map((row) => (
-              <tr key={row.id}>
-                <td className="col-check" data-label=""><input type="checkbox" checked={picked.includes(row.id)} onChange={(event) => setPicked(event.target.checked ? [...picked, row.id] : picked.filter((id) => id !== row.id))} /></td>
-                <td className="col-ticket" data-label="Comp. No" title={[row.serialPending && "Serial pending", row.slaBreached && "SLA", row.slaRisk && "Risk", row.repeatFlag && "Repeat"].filter(Boolean).join(" · ")}><a className="mono" href={`/complaints/${row.ticketNo}`}>{row.ticketNo}</a></td>
-                <td className="col-date" data-label="Book date">{formatDay(row.bookDate)}</td>
-                <td className="col-customer" data-label="Customer" title={`${row.customerName} · ${row.companyName ?? ""}`}>
-                  <span className="name-line"><NameReviewChip name={row.customerName} /><span className="ellipsis">{row.customerName}<span className="sep"> · </span><span className="muted">{row.companyName}</span></span></span>
-                </td>
-                <td className="col-mobile" data-label="Mobile">{row.phone}</td>
-                <td className="col-place" data-label="District" title={`${row.districtName ?? ""} · ${row.stateName ?? ""}`}><span className="ellipsis">{row.districtName}<span className="sep"> · </span><span className="muted">{row.stateName}</span></span></td>
-                <td className="col-call" data-label="Call type">{labelOf(CALL_TYPES, row.callType)}</td>
-                <td className="col-product" data-label="Product" title={row.productDetails ?? ""}><span className="ellipsis">{row.productDetails}</span></td>
-                <td className="col-assigned" data-label="Assigned" title={row.assignedName || "Unassigned"}><span className="ellipsis">{row.assignedName || "Unassigned"}</span></td>
-                <td className="col-status" data-label="Status"><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span>{row.auditFlag ? <span className="pill bad">Risk / Audit</span> : null}</td>
-                <td className="col-portal" data-label="Portal" title={row.portalNo ?? ""}><span className="ellipsis">{portalLabel(row.portal)}{row.portalNo || row.saralId ? ` · ${row.portalNo || row.saralId}` : ""}</span></td>
-                <td className="col-age num" data-label="SLA / Penalty">{row.penaltyRupees ? <span className="pill penalty">{row.ageDays}d · ₹{row.penaltyRupees}</span> : row.slaBreached ? <span className="pill bad">{row.ageDays}d · overdue</span> : row.slaRisk ? <span className="pill warn">{row.ageDays}d · due soon</span> : <span className="pill good">{row.ageDays}d</span>}</td>
-                <td className="col-action" data-label="Action">
+              <tr key={row.id} title={row.natureText ?? ""}>
+                <td><input type="checkbox" checked={picked.includes(row.id)} onChange={(event) => setPicked(event.target.checked ? [...picked, row.id] : picked.filter((id) => id !== row.id))} /></td>
+                <td><a className="mono" href={`/complaints/${row.ticketNo}`}>{row.ticketNo}</a><div><span className="pill info">{portalLabel(row.portal)}</span></div><div className="muted">{row.portalNo || row.saralId || "—"}</div></td>
+                <td><NameReviewChip name={row.customerName} /> {row.customerName}<div>{row.phone}</div><div className="muted">{[row.districtName, row.stateName].filter(Boolean).join(", ")}</div></td>
+                <td>{[row.brandName, row.categoryName, row.productDetails].filter(Boolean).join(" · ") || "—"}<div className="muted">{row.natureText}</div>{(row.callType === "INSURANCE" || row.callType === "INSTALLATION") && <span className="pill">{labelOf(CALL_TYPES, row.callType)}</span>}</td>
+                <td className="num">{formatDay(row.bookDate)}<div>{row.penaltyRupees ? <span className="pill penalty">{row.ageDays}d · ₹{row.penaltyRupees}</span> : row.slaBreached ? <span className="pill bad">{row.ageDays}d · overdue</span> : row.slaRisk ? <span className="pill warn">{row.ageDays}d · due soon</span> : <span className="pill good">{row.ageDays}d · On Track</span>}</div></td>
+                <td><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span>{blockerPill(row)}{row.auditFlag ? <span className="pill bad">Risk / Audit</span> : null}{portalWarning(row) && <span className="pill warn">Portal sync</span>}</td>
+                <td>{row.assignedName || "Unassigned"}<div className={row.stale ? "pill bad" : "muted"}>{row.stale ? "No update >5d" : row.updatedAt ? formatDay(row.updatedAt) : "—"}</div></td>
+                <td>
+                  <a className="btn line" href={`/complaints/${row.ticketNo}`}>Open Detail</a>
                   <ClickToCall phone={row.phone} complaintId={row.id} />
+                  <a className="btn line" href={`https://wa.me/91${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Oswal complaint ${row.ticketNo}`)}`}>WhatsApp</a>
                   <details>
                     <summary>Update</summary>
                     <div className="stack">
