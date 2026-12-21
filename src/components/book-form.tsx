@@ -69,7 +69,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [customerName, setCustomerName] = useState("");
   const [portal, setPortal] = useState("");
   const [portalNo, setPortalNo] = useState("");
-  const [brandId, setBrandId] = useState("");
+  const oswalBrandId = (options.brands as Option[]).find((row) => row.companyId === (scope !== "all" ? scope : companies[0]?.id) && row.name.toLowerCase() === "oswal")?.id ?? "";
+  const [brandId, setBrandId] = useState(oswalBrandId);
   const [purchaseDate, setPurchaseDate] = useState("");
   const [natureId, setNatureId] = useState("");
   const [remarks, setRemarks] = useState("");
@@ -428,6 +429,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     setFollowTicket("");
     setFollowNote("");
     setFollowMessage("");
+    setBrandId(oswalBrandId);
   }
 
   return (
@@ -496,14 +498,19 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
               <label className="field span-6"><span className="field-label">Address</span><input value={address} onChange={(event) => setAddress(event.target.value)} /></label>
               {suggestionsForDistrict.length > 0 && <p className="span-12 muted">Valid pincodes: {suggestionsForDistrict.map((code) => <button type="button" key={code} className="chip" onClick={() => void applyPincode(code)}>{code}</button>)}</p>}
             </div>
-            <details className="filter-more"><summary>Optional details</summary><label className="field"><span className="field-label">Company</span><select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label></details>
+            <details className="filter-more"><summary>Optional details</summary><label className="field"><span className="field-label">Company</span><select value={companyId} onChange={(event) => {
+              const next = event.target.value;
+              setCompanyId(next);
+              const nextOswal = (options.brands as Option[]).find((row) => row.companyId === next && row.name.toLowerCase() === "oswal")?.id ?? "";
+              setBrandId(nextOswal);
+            }}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label></details>
           </section>
           <section className="book-card">
             <header className="book-card-head"><span>2</span><div><h2>Product &amp; Govt Portal</h2><p>Category, serial, warranty, and the portal ticket.</p></div></header>
             <div className="book-grid">
               <label className="field span-4"><span className="field-label">Product category *</span><select aria-label="Product category" value={categoryId} onChange={(event) => chooseCategory(event.target.value)}><option value="">Category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
               <label className="field span-4"><span className="field-label">Product / model</span><select aria-label="Product" value={productId} onChange={(event) => chooseProduct(event.target.value)}><option value="">Product</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
-              <label className="field span-4"><span className="field-label">Brand</span><select value={brandId} onChange={(event) => setBrandId(event.target.value)}><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
+              <label className="field span-4"><span className="field-label">Brand</span><select aria-label="Brand" value={brandId} onChange={(event) => setBrandId(event.target.value)}><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
               <label className="field span-4"><span className="field-label">HP / capacity</span><input aria-label="HP or capacity" value={hpLabel} readOnly /></label>
               <label className="field span-4"><span className="field-label">Head</span><input aria-label="Head" value={headLabel} readOnly /></label>
               <label className="field span-4"><span className="field-label">Warranty</span><input aria-label="Warranty" value={warranty} readOnly /></label>
