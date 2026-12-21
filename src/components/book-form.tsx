@@ -86,6 +86,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [serialUnavailable, setSerialUnavailable] = useState(false);
   const [serialReason, setSerialReason] = useState("STICKER_MISSING");
   const [warranty, setWarranty] = useState("");
+  const [hpLabel, setHpLabel] = useState("");
+  const [headLabel, setHeadLabel] = useState("");
   const [history, setHistory] = useState<null | { customerId: string; name: string; complaints: { ticketNo: string; status: string; bookDate: string; technician: string | null; problem?: string | null; serialNo?: string | null; resolution?: string | null }[] }>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [openComplaints, setOpenComplaints] = useState<OpenComplaint[]>([]);
@@ -118,8 +120,6 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const issues = issuesForCallType((options.issues as Option[]) ?? [], callType);
   const selectedIssue = issues.find((row) => row.id === natureId) ?? ((options.issues as Option[]) ?? []).find((row) => row.id === natureId);
   const selectedProduct = (options.products as Option[]).find((row) => row.id === productId);
-  const hpLabel = selectedProduct?.hpLabel || hpFromProductName(selectedProduct?.name);
-  const headLabel = selectedProduct?.headLabel || "";
   const stateName = states.find((row) => row.id === stateId)?.name ?? pinPlace?.state ?? "";
   const districtName = districts.find((row) => row.id === districtId)?.name ?? pinPlace?.district ?? "";
   const sla = ruleFor(DEFAULT_PORTAL_RULES, portal, stateName);
@@ -267,8 +267,12 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     setProductId(next);
     const product = (options.products as Option[]).find((row) => row.id === next);
     if (product?.categoryId) setCategoryId(product.categoryId);
-    if (product?.warrantyMonths) setWarranty(`${product.warrantyMonths} months default warranty`);
-    else if (product && !warranty) setWarranty("Warranty checked from serial when available");
+    if (product) {
+      setHpLabel(product.hpLabel || hpFromProductName(product.name) || "");
+      setHeadLabel(product.headLabel || "");
+      if (product.warrantyMonths) setWarranty(`${product.warrantyMonths} months default warranty`);
+      else if (!warranty) setWarranty("Warranty checked from serial when available");
+    }
   }
 
   function changeCallType(next: string) {
@@ -341,6 +345,9 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         callType,
         categoryId: categoryId || null,
         productId: productId || null,
+        capacityLabel: hpLabel.trim() || null,
+        headLabel: headLabel.trim() || null,
+        warrantyLabel: warranty.trim() || null,
         brandId: brandId || null,
         purchaseDate: purchaseDate || null,
         source: "CALL",
@@ -435,6 +442,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     setAddress("");
     setCategoryId("");
     setProductId("");
+    setHpLabel("");
+    setHeadLabel("");
     setSerial("");
     setSerialUnavailable(false);
     setPurchaseDate("");
@@ -536,9 +545,9 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
               <label className="field span-4"><span className="field-label req-label">Product category <i className="req-star">*</i></span><select className={fieldTone(Boolean(categoryId))} aria-label="Product category" value={categoryId} onChange={(event) => chooseCategory(event.target.value)}><option value="">Category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
               <label className="field span-4"><span className="field-label req-label">Product / model <i className="req-star">*</i></span><select className={fieldTone(Boolean(productId))} aria-label="Product" value={productId} onChange={(event) => chooseProduct(event.target.value)}><option value="">Product</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
               <label className="field span-4"><span className="field-label">Brand</span><select aria-label="Brand" value={brandId} onChange={(event) => setBrandId(event.target.value)}><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
-              <label className="field span-4"><span className="field-label">HP / capacity</span><input aria-label="HP or capacity" value={hpLabel} readOnly /></label>
-              <label className="field span-4"><span className="field-label">Head</span><input aria-label="Head" value={headLabel} readOnly /></label>
-              <label className="field span-4"><span className="field-label">Warranty</span><input aria-label="Warranty" value={warranty} readOnly /></label>
+              <label className="field span-4"><span className="field-label">HP / capacity</span><input aria-label="HP or capacity" value={hpLabel} onChange={(event) => setHpLabel(event.target.value)} /></label>
+              <label className="field span-4"><span className="field-label">Head</span><input aria-label="Head" value={headLabel} onChange={(event) => setHeadLabel(event.target.value)} /></label>
+              <label className="field span-4"><span className="field-label">Warranty</span><input aria-label="Warranty" value={warranty} onChange={(event) => setWarranty(event.target.value)} /></label>
               <label className="field span-6"><span className={`field-label ${serialNeeded ? "req-label" : ""}`}>Serial number{serialNeeded ? <> <i className="req-star">*</i></> : null}</span><input className={serialNeeded && !serialUnavailable ? fieldTone(Boolean(serial.trim())) : ""} aria-label="Serial number" value={serial} onChange={(event) => setSerial(event.target.value.toUpperCase())} onBlur={() => setSerial(tidyCode(serial))} disabled={serialUnavailable} /></label>
               <label className="field span-6"><span className="field-label">Purchase date</span><input aria-label="Purchase date" type="date" value={purchaseDate} onChange={(event) => setPurchaseDate(event.target.value)} /></label>
               <label className="chip span-12"><input type="checkbox" checked={serialUnavailable} onChange={(event) => setSerialUnavailable(event.target.checked)} /> Serial not available</label>
@@ -616,6 +625,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
               <dl className="info-rows">
                 <div><dt>Brand</dt><dd>{brandName}</dd></div>
                 {(categoryName || selectedProduct?.name) ? <div><dt>Category &amp; Model</dt><dd>{[categoryName, selectedProduct?.name].filter(Boolean).join(" · ")}</dd></div> : <div><dt>Category &amp; Model</dt><dd><span className="pill warn">Pending</span></dd></div>}
+                {(hpLabel || headLabel) && <div><dt>HP / Head</dt><dd>{[hpLabel, headLabel].filter(Boolean).join(" · ")}</dd></div>}
                 {(serial || serialUnavailable || warranty) && <div><dt>Serial / Warranty</dt><dd>{serialUnavailable ? "Serial not available" : serial || "—"} {warranty && <span className="pill info">{warranty}</span>}</dd></div>}
                 {serialNeeded && !serial && !serialUnavailable && <div><dt>Serial</dt><dd><span className="pill warn">Pending</span></dd></div>}
                 {(portal || portalNo || saralId) && <div><dt>Portal</dt><dd>{[portal || "Direct", portalNo, saralId].filter(Boolean).join(" · ")}</dd></div>}

@@ -562,6 +562,7 @@ model Complaint {
   channel           String    @default("FIELD")
   capacityLabel     String?
   headLabel         String?
+  warrantyLabel     String?
   problemCategoryId String?
   problemNote       String?
   secondaryCategories String?

@@ -167,7 +167,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
               <div><dt>Model</dt><dd>{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : (complaint.productDetails || "—")}</dd></div>
               {(complaint.capacityLabel || complaint.headLabel) && <div><dt>HP / Head</dt><dd>{[complaint.capacityLabel, complaint.headLabel].filter(Boolean).join(" · ")}</dd></div>}
               <div><dt>Serial</dt><dd>{complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.missingSerialReason ?? complaint.serialUnavailableReason ?? "not captured"})` : "—")}</dd></div>
-              {complaint.asset && <div><dt>Warranty</dt><dd>{coverStatus(complaint.asset).warranty}</dd></div>}
+              {(complaint.warrantyLabel || complaint.asset) && <div><dt>Warranty</dt><dd>{complaint.warrantyLabel || (complaint.asset ? coverStatus(complaint.asset).warranty : "—")}</dd></div>}
               <div><dt>Portal</dt><dd>{portalLabel(complaint.portal)}</dd></div>
               {(complaint.portalNo || complaint.msedclRequestNo) && <div><dt>Portal Ticket No.</dt><dd>{complaint.portalNo || complaint.msedclRequestNo}</dd></div>}
               {complaint.saralId && <div><dt>Saral ID</dt><dd>{complaint.saralId}</dd></div>}

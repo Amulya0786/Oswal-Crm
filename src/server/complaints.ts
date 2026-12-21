@@ -39,6 +39,9 @@ const bookSchema = z.object({
   categoryId: z.string().optional().nullable(),
   productId: z.string().optional().nullable(),
   productDetails: z.string().max(240).optional().nullable(),
+  capacityLabel: z.string().max(80).optional().nullable(),
+  headLabel: z.string().max(80).optional().nullable(),
+  warrantyLabel: z.string().max(80).optional().nullable(),
   serialNo: z.string().max(60).optional().nullable(),
   serialUnavailable: z.boolean().optional(),
   serialUnavailableReason: z.string().max(40).optional().nullable(),
@@ -192,8 +195,9 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     ? { ok: true as const, serial: null, pending: false, reason: null }
     : resolveSerial({ serial: input.serialNo, unavailable: input.serialUnavailable, reason: input.serialUnavailableReason });
   if (!serial.ok) throw new HttpError(400, serial.reason);
-  const capacityLabel = product?.hpId ? (await prisma.hpCapacity.findUnique({ where: { id: product.hpId } }))?.label ?? null : null;
-  const headLabel = product?.pumpHeadId ? (await prisma.pumpHead.findUnique({ where: { id: product.pumpHeadId } }))?.label ?? null : null;
+  const capacityLabel = clean(input.capacityLabel) ?? (product?.hpId ? (await prisma.hpCapacity.findUnique({ where: { id: product.hpId } }))?.label ?? null : null);
+  const headLabel = clean(input.headLabel) ?? (product?.pumpHeadId ? (await prisma.pumpHead.findUnique({ where: { id: product.pumpHeadId } }))?.label ?? null : null);
+  const warrantyLabel = clean(input.warrantyLabel);
   const foundCustomer = await findCustomer(prisma, { phone, name: input.customerName, pincode, village: area?.name ?? null });
   const existingCustomer = foundCustomer?.customer ?? null;
   const or: { phone?: string; serialNorm?: string; customerId?: string }[] = [{ phone }];
@@ -336,6 +340,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         missingSerialReason: serial.reason,
         capacityLabel,
         headLabel,
+        warrantyLabel,
         problemNote: [
           clean(input.remarks) ?? (nature ? clean(input.natureText) : null),
           clean(input.insuranceFirNo) ? `FIR ${tidyCode(input.insuranceFirNo)}` : null,
