@@ -22,14 +22,17 @@ export async function POST(req: Request) {
     const pool = engineers.filter((engineer) => !ticket.districtId || engineer.districtId === ticket.districtId);
     const choices = (pool.length ? pool : engineers).slice().sort((a, b) => (load.get(a.id) ?? 0) - (load.get(b.id) ?? 0));
     const chosen = choices[0];
-    if (!chosen) continue;
+    if (!chosen) {
+      plan.push({ ticketNo: ticket.ticketNo, engineerId: "", engineer: "No engineer available", district: ticket.districtName ?? "Any" });
+      continue;
+    }
     plan.push({ ticketNo: ticket.ticketNo, engineerId: chosen.id, engineer: chosen.name, district: ticket.districtName ?? "Any" });
     load.set(chosen.id, (load.get(chosen.id) ?? 0) + 1);
   }
   if (body.apply === true) {
     for (const item of plan) {
       const ticket = open.find((row) => row.ticketNo === item.ticketNo);
-      if (ticket) await updateComplaint(user, scope, ticket.id, { action: "assign", engineerId: item.engineerId });
+      if (ticket && item.engineerId) await updateComplaint(user, scope, ticket.id, { action: "assign", engineerId: item.engineerId });
     }
   }
   return json({ preview: plan, applied: body.apply === true });
