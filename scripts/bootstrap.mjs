@@ -2,7 +2,7 @@ import { mkdirSync } from "fs";
 import path from "path";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
-import { COMPANIES, PROOF_DEFAULT, SLA_HOURS, adminBootstrapError } from "./bootstrap-rules.mjs";
+import { COMPANIES, PROOF_DEFAULT, SLA_HOURS, TEMPORARY_ADMIN_LOGIN, TEMPORARY_ADMIN_NAME, TEMPORARY_ADMIN_PASSWORD, adminBootstrapError } from "./bootstrap-rules.mjs";
 import { loadReference } from "../src/server/load-reference.mjs";
 import { runtimeDatabaseUrl } from "./db-url.mjs";
 
@@ -97,4 +97,42 @@ ensureStorage();
 await ensureConfig();
 await loadReference(prisma);
 await ensureAdmin();
+await ensureTemporaryAdmin();
 await prisma.$disconnect();
+
+async function ensureTemporaryAdmin() {
+  const companies = await prisma.company.findMany({ where: { code: { in: COMPANIES.map((row) => row.code) } }, select: { id: true } });
+  const passwordHash = await bcrypt.hash(TEMPORARY_ADMIN_PASSWORD, 10);
+  const existing = await prisma.user.findUnique({ where: { email: TEMPORARY_ADMIN_LOGIN }, select: { id: true } });
+  const user = existing
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          name: TEMPORARY_ADMIN_NAME,
+          passwordHash,
+          role: "ADMIN",
+          active: true,
+          mustChangePassword: false,
+          failedLogins: 0,
+          lockedUntil: null,
+        },
+      })
+    : await prisma.user.create({
+        data: {
+          name: TEMPORARY_ADMIN_NAME,
+          email: TEMPORARY_ADMIN_LOGIN,
+          passwordHash,
+          role: "ADMIN",
+          active: true,
+          mustChangePassword: false,
+        },
+      });
+  for (const company of companies) {
+    await prisma.userCompany.upsert({
+      where: { userId_companyId: { userId: user.id, companyId: company.id } },
+      create: { userId: user.id, companyId: company.id },
+      update: {},
+    });
+  }
+  console.log("Temporary Admin username login is ready.");
+}

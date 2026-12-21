@@ -124,6 +124,19 @@ export async function recordLogin(action: "LOGIN" | "LOGIN_FAILED" | "LOGIN_LOCK
   });
 }
 
+async function findLoginUser(identifier: string) {
+  const raw = identifier.trim();
+  const normalized = raw.toLowerCase();
+  const byEmail = await prisma.user.findUnique({ where: { email: normalized }, include: userInclude });
+  if (byEmail || normalized.includes("@")) return byEmail;
+  const byName = await prisma.user.findMany({
+    where: { name: { equals: raw, mode: "insensitive" } },
+    include: userInclude,
+    take: 2,
+  });
+  return byName.length === 1 ? byName[0] : null;
+}
+
 export async function login(email: string, password: string, meta: { ip?: string; userAgent?: string; totp?: string }) {
   const normalized = email.trim().toLowerCase();
   const ip = meta.ip;
@@ -133,7 +146,7 @@ export async function login(email: string, password: string, meta: { ip?: string
     await recordLogin("LOGIN_LOCKED", undefined, `Too many sign-in attempts from ${ip}`);
     return { locked: true as const };
   }
-  const user = await prisma.user.findUnique({ where: { email: normalized }, include: userInclude });
+  const user = await findLoginUser(email);
   if (user?.lockedUntil && user.lockedUntil > new Date()) {
     await prisma.loginHistory.create({ data: { userId: user.id, email: normalized, success: false, ip, userAgent: agent, note: "locked" } });
     await recordLogin("LOGIN_LOCKED", user.id, `Account locked for ${normalized}`);

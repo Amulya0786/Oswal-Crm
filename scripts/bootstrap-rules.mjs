@@ -42,6 +42,11 @@ export function newPasswordError(next, sameAsCurrent) {
   return null;
 }
 
+/** Temporary desk login requested for live testing. The 10-character rule does not apply to this seed only. */
+export const TEMPORARY_ADMIN_LOGIN = "admin";
+export const TEMPORARY_ADMIN_NAME = "Admin";
+export const TEMPORARY_ADMIN_PASSWORD = "Admin";
+
 /** Missing env is an error only when the database has no users yet. */
 export function adminBootstrapError(userCount, email, password) {
   if (userCount > 0) return null;

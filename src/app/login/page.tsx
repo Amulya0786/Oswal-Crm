@@ -51,14 +51,14 @@ export default function LoginPage() {
         </div>
         <form action={onSubmit} className="sl-login-form">
           <h1>Sign in to your account !</h1>
-          <p>Please enter your registered email and password to log in.</p>
+          <p>Please enter your user name and password to log in.</p>
           <label>Type
             <select name="type" defaultValue="Staff" aria-label="Type">
               <option>Staff</option>
             </select>
           </label>
           <label>User Name <span className="req">*</span>
-            <input name="email" type="email" autoComplete="username" placeholder="User Name" required defaultValue={showDemo ? "admin@oswal.test" : ""} />
+            <input name="email" type="text" autoComplete="username" placeholder="User Name" required defaultValue={showDemo ? "admin@oswal.test" : ""} />
           </label>
           <label>Password <span className="req">*</span>
             <input name="password" type="password" autoComplete="current-password" placeholder="Password" required />
