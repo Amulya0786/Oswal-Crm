@@ -1,5 +1,31 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+
+const MERGED: Record<string, string> = {
+  "state-count": "/counters/state",
+  "brand-count": "/counters/brand",
+  msedcl: "/reports/portal-penalty?tab=details&portal=MSEDCL",
+  hareda: "/reports/portal-penalty?tab=details&portal=HAREDA",
+  meda: "/reports/portal-penalty?tab=details&portal=MEDA",
+  category: "/reports/breakdown?group=category",
+  nature: "/reports/breakdown?group=nature",
+  problem: "/reports/breakdown?group=problem",
+  product: "/reports/breakdown?group=product",
+  "pending-call-type": "/reports/breakdown?group=callType",
+  "complaint-summary": "/reports/breakdown?group=callType",
+  "employee-work": "/reports/technicians",
+  technician: "/reports/technicians?tab=calls",
+  "technician-performance": "/reports/technicians",
+  "reopen-technicians": "/reports/technicians",
+  "first-time-fix": "/reports/technicians",
+  "repeat-rate": "/reports/quality",
+  "repeat-customers": "/reports/quality",
+  "missing-serial": "/complaints?serialPending=1",
+  "state-district-mis": "/reports/ageing",
+  mtbf: "/reports",
+  "past-service": "/reports",
+  "customer-product": "/reports",
+};
 import { getScope } from "@/server/auth";
 import { runReport } from "@/server/reports";
 import { filtersFromRecord } from "@/server/scope";
@@ -9,6 +35,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const { user, scope } = await getScope();
   if (!user?.caps.report) return <p>You do not have reports.</p>;
   const { slug } = await params;
+  if (MERGED[slug]) redirect(MERGED[slug]);
   const sp = await searchParams;
   const report = await runReport(slug, user, scope, filtersFromRecord(sp));
   if (!report) notFound();

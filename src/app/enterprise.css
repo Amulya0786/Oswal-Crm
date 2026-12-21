@@ -194,7 +194,7 @@ td a, table td a { color: #0f766e; }
 }
 .view-tabs a.active { background: #0f766e; border-color: #0f766e; color: #fff; }
 .view-tabs b { font-variant-numeric: tabular-nums; }
-.filter-bar { display: grid; grid-template-columns: 1.4fr repeat(3, minmax(0, 0.8fr)) auto; gap: 10px; align-items: end; }
+.filter-bar { display: grid; grid-template-columns: 1.3fr repeat(5, minmax(0, 0.7fr)) auto; gap: 10px; align-items: end; }
 .detail-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
 .detail-actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
 

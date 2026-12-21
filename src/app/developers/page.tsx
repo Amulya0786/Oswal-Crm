@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { openApi } from "@/lib/openapi";
 import { getScope } from "@/server/auth";
 
@@ -5,7 +6,8 @@ export const metadata = { title: "API" };
 
 export default async function DevelopersPage() {
   const { user } = await getScope();
-  if (!user?.caps.security) return <main className="main"><p>API notes are for admins.</p></main>;
+  if (!user) redirect("/login");
+  redirect("/");
   return (
     <main className="main">
       <p className="kicker">API</p>

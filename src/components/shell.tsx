@@ -15,26 +15,17 @@ import { showToast } from "@/components/toast";
 const DOTS = ["#f0ad4e", "#5bc0de", "#5cb85c", "#d9534f", "#9b59b6", "#3498db", "#e67e22", "#1abc9c"];
 
 const MASTERS = [
-  ["pincodes", "Pincode"],
-  ["categories", "Category"],
-  ["hsn", "HSN Code"],
-  ["products", "Products"],
-  ["customers", "Customer"],
-  ["engineers", "Engineer/Service Center"],
-  ["brands", "OEM/Brand"],
-  ["issues", "Complaint Issue"],
-  ["sources", "Complaint Source"],
-  ["holds", "Complaint Hold Status"],
-  ["heads", "Pump Head"],
-  ["capacities", "HP/Capacity"],
-  ["checklist", "Check List"],
-  ["problems", "Actual Problem"],
-  ["solutions", "Actual Solution"],
-  ["beneficiaries", "Upload Beneficiary Data"],
   ["states", "States"],
-  ["districts", "City / district"],
-  ["areas", "Area / block"],
-  ["schemes", "Scheme"],
+  ["districts", "City / District"],
+  ["products", "Products"],
+  ["brands", "Brands"],
+  ["categories", "Categories"],
+  ["customers", "Customers / Beneficiaries"],
+  ["engineers", "Engineers / Service Centres"],
+  ["schemes", "Schemes / Govt Portals"],
+  ["issues", "Fault Category"],
+  ["solutions", "Resolution Code"],
+  ["holds", "Hold Status"],
 ] as const;
 
 const REPORT_LINKS = [
@@ -306,65 +297,37 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
       <div className="workspace">
         <aside className="sidebar">
           <p className="side-section">OVERVIEW</p>
-          <Link href="/" className={`side-link ${path === "/" ? "active" : ""}`}><LayoutDashboard size={16} /><span>Dashboard</span></Link>
+          <Link href="/" className={`side-link ${path === "/" ? "active" : ""}`} onClick={() => setNavOpen(false)}><LayoutDashboard size={16} /><span>Dashboard</span></Link>
           <p className="side-section">SERVICE DESK</p>
+          <Link href="/complaints" className={`side-link ${path === "/complaints" || path.startsWith("/complaints/") && !path.startsWith("/complaints/book") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Complaints</span></Link>
+          {user.caps.book && <Link href="/complaints/book" className={`side-link ${path.startsWith("/complaints/book") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Book Complaint</span></Link>}
+          <Link href="/customers" className={`side-link ${path.startsWith("/customers") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Users size={16} /><span>Customers</span></Link>
+          {user.role !== "CALL_CENTRE" && user.role !== "OEM_PARTNER" && <Link href="/engineers" className={`side-link ${path.startsWith("/engineers") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Users size={16} /><span>Engineers</span></Link>}
+          {user.caps.report && (
+            <>
+              <p className="side-section">GOVT &amp; LEGAL</p>
+              <Link href="/reports/portal-penalty" className={`side-link ${path.startsWith("/reports/portal-penalty") ? "active" : ""}`} onClick={() => setNavOpen(false)}><BarChart3 size={16} /><span>Penalty &amp; SLA</span></Link>
+              <Link href="/reports/portal-reconciliation" className={`side-link ${path.startsWith("/reports/portal-reconciliation") ? "active" : ""}`} onClick={() => setNavOpen(false)}><BarChart3 size={16} /><span>Portal Reconciliation</span></Link>
+              <Link href="/reports" className={`side-link ${path === "/reports" || (path.startsWith("/reports/") && !path.startsWith("/reports/portal-")) || path.startsWith("/counters") ? "active" : ""}`} onClick={() => setNavOpen(false)}><BarChart3 size={16} /><span>Reports</span></Link>
+            </>
+          )}
           {user.caps.masterView && (
             <div className="sl-nav">
+              <p className="side-section">MASTERS</p>
               <button type="button" className={`side-link sl-parent ${path.startsWith("/masters") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Masters: !current.Masters }))}>
                 <Library size={16} /><span>Masters</span><i>{menus.Masters ? "‹" : "›"}</i>
               </button>
-              {menus.Masters && MASTERS.map(([key, label], index) => (
-                <Link key={key} href={`/masters/${key}`} className={`side-sub ${path === `/masters/${key}` ? "active" : ""}`} onClick={() => setNavOpen(false)}>
-                  <i style={{ background: DOTS[index % DOTS.length] }} />{label}
-                </Link>
+              {menus.Masters && MASTERS.map(([key, label]) => (
+                <Link key={key} href={`/masters/${key}`} className={`side-sub ${path === `/masters/${key}` ? "active" : ""}`} onClick={() => setNavOpen(false)}>{label}</Link>
               ))}
             </div>
           )}
-          <div className="sl-nav">
-            <button type="button" className={`side-link sl-parent ${path.startsWith("/complaints") || path.startsWith("/assign") || path.startsWith("/customers") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Complaint: !current.Complaint }))}>
-              <Users size={16} /><span>Complaint</span><i>{menus.Complaint ? "‹" : "›"}</i>
-            </button>
-            {menus.Complaint && (groups.find((group) => group.label === "Service")?.items ?? []).map((item, index) => {
-              const url = new URL(item.href, "http://desk");
-              const matchesPath = url.pathname === "/complaints"
-                ? path === "/complaints"
-                  && (params.get("status") ?? "") === (url.searchParams.get("status") ?? "")
-                  && (params.get("reassigned") ?? "") === (url.searchParams.get("reassigned") ?? "")
-                  && (params.get("advanced") ?? "") === (url.searchParams.get("advanced") ?? "")
-                  && (params.get("archived") ?? "") === (url.searchParams.get("archived") ?? "")
-                : path === url.pathname || path.startsWith(`${url.pathname}/`);
-              return (
-                <Link key={item.href} href={item.href} className={`side-sub ${matchesPath ? "active" : ""}`} onClick={() => { setPendingHref(item.href); setNavOpen(false); }}>
-                  <i style={{ background: DOTS[index % DOTS.length] }} />{item.label}
-                </Link>
-              );
-            })}
-          </div>
-          {user.caps.report && (
-            <div className="sl-nav">
-              <p className="side-section">GOVT &amp; LEGAL</p>
-              <button type="button" className={`side-link sl-parent ${path.startsWith("/reports") || path.startsWith("/counters") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Reports: !current.Reports }))}>
-                <BarChart3 size={16} /><span>Reports</span><i>{menus.Reports ? "‹" : "›"}</i>
-              </button>
-              {menus.Reports && REPORT_LINKS.filter(([href]) => href !== "/reports/daily" || user.caps.analytics).map(([href, label], index) => (
-                <Link key={href} href={href} className={`side-sub ${path === href ? "active" : ""}`} onClick={() => setNavOpen(false)}>
-                  <i style={{ background: DOTS[index % DOTS.length] }} />{label}
-                </Link>
-              ))}
-            </div>
+          {user.caps.settings && (
+            <>
+              <p className="side-section">CONFIGURATION</p>
+              <Link href="/settings" className={`side-link ${path.startsWith("/settings") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Settings size={16} /><span>Settings</span></Link>
+            </>
           )}
-          <div className="sl-nav">
-            <p className="side-section">CONFIGURATION</p>
-            <button type="button" className={`side-link sl-parent ${path.startsWith("/security") || path.startsWith("/settings") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Security: !current.Security }))}>
-              <Shield size={16} /><span>Security</span><i>{menus.Security ? "‹" : "›"}</i>
-            </button>
-            {menus.Security && (groups.find((group) => group.label === "Admin")?.items ?? []).map((item, index) => (
-              <Link key={item.href} href={item.href} className={`side-sub ${path === item.href || path.startsWith(`${item.href}/`) ? "active" : ""}`} onClick={() => setNavOpen(false)}>
-                <i style={{ background: DOTS[index % DOTS.length] }} />{item.label}
-              </Link>
-            ))}
-            {menus.Security && user.caps.analytics && <Link href="/performance" className={`side-sub ${path === "/performance" ? "active" : ""}`}><i style={{ background: DOTS[2] }} />Technician score</Link>}
-          </div>
           <p className="sl-version">Version : 2.1</p>
         </aside>
         <main className="main">

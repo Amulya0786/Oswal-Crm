@@ -2,18 +2,31 @@ import Link from "next/link";
 import { getScope } from "@/server/auth";
 import { loadAgeingReport } from "@/server/ageing-report";
 import { portalLabel } from "@/lib/portal";
+import { runReport } from "@/server/reports";
+import { prisma } from "@/server/db";
+import { ACTIVE_STATUSES } from "@/lib/labels";
 
 export const metadata = { title: "Daily ageing" };
 
 export default async function AgeingReportPage() {
   const { user } = await getScope();
   if (!user?.caps.report && !user?.caps.analytics) return <p>Reports are not part of your desk.</p>;
-  const report = await loadAgeingReport();
+  const { scope } = await getScope();
+  const [report, mis] = await Promise.all([
+    loadAgeingReport(),
+    runReport("state-district-mis", user, scope, {}),
+  ]);
+  const company = scope === "all" ? {} : { companyId: scope };
+  const [logged, closed, pending] = await Promise.all([
+    prisma.complaint.count({ where: { ...company, excludeFromMis: false } }),
+    prisma.complaint.count({ where: { ...company, excludeFromMis: false, status: { in: ["CLOSED", "HAPPY_CALLING"] } } }),
+    prisma.complaint.count({ where: { ...company, excludeFromMis: false, status: { in: [...ACTIVE_STATUSES] } } }),
+  ]);
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>Daily Portal &amp; State Ageing Sheet</h1>
+          <h1>Daily Ageing &amp; State/Brand MIS</h1>
           <p className="muted">{report.reconciled ? "Reconciled. Pending totals match both ageing views. Closed tickets are counted apart." : `${report.broken} rows do not reconcile.`}</p>
         </div>
         <div className="filters">
@@ -69,6 +82,28 @@ export default async function AgeingReportPage() {
         </table>
       </div>
       {!report.matrix.length && <p>No complaints in this view.</p>}
+      <h2>Daily summary</h2>
+      <div className="summary-strip">
+        <div className="kpi-card"><em>Logged</em><b>{logged}</b><small>All tickets in scope</small></div>
+        <div className="kpi-card"><em>Closed</em><b>{closed}</b><small>Closed or happy calling</small></div>
+        <div className="kpi-card amber"><em>Pending</em><b>{pending}</b><small>Still open</small></div>
+      </div>
+      <h2>State and district MIS</h2>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>State</th><th>District</th><th>Open</th><th>Overdue</th></tr></thead>
+          <tbody>
+            {((mis?.rows ?? []) as { state: string; district: string; open: number; overdue: number }[]).map((row) => (
+              <tr key={`${row.state}-${row.district}`}>
+                <td data-label="State">{row.state}</td>
+                <td data-label="District">{row.district}</td>
+                <td className="num" data-label="Open">{row.open}</td>
+                <td className={`num ${row.overdue > 0 ? "heat-red" : ""}`} data-label="Overdue">{row.overdue}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

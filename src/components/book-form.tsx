@@ -44,6 +44,10 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [tehsilId, setTehsilId] = useState("");
   const [tehsils, setTehsils] = useState<{ id: string; label: string }[]>([]);
   const [customerName, setCustomerName] = useState("");
+  const [portal, setPortal] = useState("");
+  const [brandId, setBrandId] = useState("");
+  const [purchaseDate, setPurchaseDate] = useState("");
+  const [autoFilled, setAutoFilled] = useState(false);
   const [history, setHistory] = useState<null | {
     customerId: string;
     name: string;
@@ -80,6 +84,14 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         setStateId(body.customers[0].stateId ?? "");
         setDistrictId(body.customers[0].districtId ?? "");
         setAreaId(body.customers[0].areaId ?? "");
+      }
+      if (body.asset) {
+        if (body.asset.productId) setProductId(body.asset.productId);
+        if (body.asset.categoryId) setCategoryId(body.asset.categoryId);
+        if (body.asset.brandId) setBrandId(body.asset.brandId);
+        if (body.asset.purchaseDate) setPurchaseDate(String(body.asset.purchaseDate).slice(0, 10));
+        if (body.asset.companyId) setCompanyId(body.asset.companyId);
+        setAutoFilled(true);
       }
     }, 250);
     return () => clearTimeout(handle);
@@ -165,6 +177,9 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         callType,
         categoryId: categoryId || null,
         productId: productId || null,
+        brandId: brandId || payload.brandId || null,
+        purchaseDate: purchaseDate || payload.purchaseDate || null,
+        source: payload.source || "CALL",
         engineerId: null,
         assignMode: "none",
         acknowledgeDuplicate: ack,
@@ -215,9 +230,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         <header className="book-card-head"><span>1</span><div><h2>Customer &amp; Site Details</h2><p>Who called, and where the product is installed.</p></div></header>
         <div className="book-grid">
           <label className="field span-4"><span className="field-label">Mobile <span className="req">*</span></span><input name="phone" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required /></label>
-          <label className="field span-4"><span className="field-label">Alternate mobile</span><input name="altPhone" inputMode="numeric" maxLength={10} /></label>
-          <label className="field span-4"><span className="field-label">Email</span><input name="email" type="email" /></label>
-          <label className="field span-12"><span className="field-label">Customer name <span className="req">*</span></span><input name="customerName" required value={customerName} onChange={(event) => setCustomerName(event.target.value)} /></label>
+          <label className="field span-8"><span className="field-label">Customer name <span className="req">*</span></span><input name="customerName" required value={customerName} onChange={(event) => setCustomerName(event.target.value)} /></label>
           <label className="field span-6"><span className="field-label">Serial number</span><input name="serialNo" value={serial} onChange={(event) => { setSerial(event.target.value); if (event.target.value.trim()) setSerialUnavailable(false); }} disabled={serialUnavailable} /></label>
           <div className="field span-6 serial-row">
             <span className="field-label">Serial</span>
@@ -272,20 +285,47 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
             <option value="">District</option>
             {districts.filter((district) => !stateId || district.stateId === stateId).map((district) => <option key={district.id} value={district.id}>{district.name}, {(options.states as Option[]).find((state) => state.id === district.stateId)?.name}</option>)}
           </select></label>
-          <label className="field span-4"><span className="field-label">Block / tehsil</span><input value={areaQuery} onChange={async (event) => {
-            const value = event.target.value;
-            setAreaQuery(value);
-            if (!districtId || value.length < 2) return;
-            const response = await fetch(`/api/desk/geo?kind=area&districtId=${districtId}&q=${encodeURIComponent(value)}`);
-            if (response.ok) setAreaHits((await response.json()).rows ?? []);
-          }} />
-            {areaHits.map((hit) => <button type="button" key={hit.id} className="chip" onClick={() => { setAreaId(hit.id); setAreaQuery(hit.label); setAreaHits([]); }}>{hit.label}</button>)}
-          </label>
-          <label className="field span-4"><span className="field-label">Tehsil</span><select aria-label="Tehsil" value={tehsilId} onChange={(event) => setTehsilId(event.target.value)}>
-            <option value="">Tehsil</option>
-            {tehsils.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
-          </select></label>
-          <label className="field span-4"><span className="field-label">Pincode <span className="req">*</span></span><input name="pincode" aria-label="Pincode" inputMode="numeric" maxLength={6} required value={pincode} onChange={async (event) => {
+        </div>
+      </section>
+      <section className="book-card">
+        <header className="book-card-head"><span>2</span><div><h2>Product &amp; Serial Information</h2><p>Product, serial, portal, Saral, and the portal ticket number.</p></div></header>
+        <div className="book-grid">
+          <label className="field span-6"><span className="field-label">Product</span><select value={productId} onChange={(event) => chooseProduct(event.target.value)}><option value="">Product</option>{(options.products as Option[]).map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
+          {!autoFilled && <label className="field span-6"><span className="field-label">Category</span><select value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
+            <option value="">Product category</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select></label>}
+          <label className="field span-4"><span className="field-label">Brand</span><select name="brandId" value={brandId} onChange={(event) => setBrandId(event.target.value)}><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
+          <label className="field span-4"><span className="field-label">Purchase date</span><input name="purchaseDate" placeholder="dd/mm/yyyy" value={purchaseDate} onChange={(event) => setPurchaseDate(event.target.value)} /></label>
+          {autoFilled && <p className="field span-4 muted">Brand, category, and purchase date were filled from the serial or product. You can still edit them.</p>}
+          <label className="field span-4"><span className="field-label">Portal</span><select name="portal" value={portal} onChange={(event) => setPortal(event.target.value)}><option value="">Not set</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="field span-4"><span className="field-label">Portal ticket no.</span><input name="portalNo" /></label>
+          <label className="field span-4"><span className="field-label">Saral / beneficiary id</span><input name="saralId" /></label>
+          {portal === "MSEDCL" && <>
+            <label className="field span-4"><span className="field-label">MSEDCL request no.</span><input name="msedclRequestNo" /></label>
+            <label className="field span-4"><span className="field-label">MSEDCL status</span><input name="msedclStatus" /></label>
+            <label className="field span-4"><span className="field-label">Request subtype</span><input name="requestSubtype" /></label>
+            <label className="field span-4"><span className="field-label">MSEDCL consumer no.</span><input name="msedclConsumerNo" /></label>
+            <label className="field span-4"><span className="field-label">Subdivision</span><input name="msedclSubdivision" /></label>
+          </>}
+        </div>
+      </section>
+      <section className="book-card">
+        <header className="book-card-head"><span>3</span><div><h2>Complaint Details &amp; Assignment</h2><p>Call type, nature of complaint, and remarks.</p></div></header>
+        <div className="book-grid">
+          <label className="field span-4"><span className="field-label">Call type <span className="req">*</span></span><select value={callType} onChange={(event) => setCallType(event.target.value)}>{CALL_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
+          <label className="field span-4"><span className="field-label">Nature of complaint <span className="req">*</span></span><select name="natureId" defaultValue=""><option value="">Nature of complaint</option>{(options.issues as Option[]).map((issue) => <option key={issue.id} value={issue.id}>{issue.name}</option>)}</select></label>
+          <label className="field span-4"><span className="field-label">Priority</span><select name="priority" defaultValue="NORMAL">{PRIORITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="field span-12"><span className="field-label">Remarks</span><input name="natureText" /></label>
+        </div>
+        <p className="book-note">{suggested ? `Suggested later: ${suggested.name}` : "Unassigned until a state head confirms."}</p>
+      </section>
+      <details className="book-card filter-more">
+        <summary>Optional details</summary>
+        <div className="book-grid">
+          <label className="field span-4"><span className="field-label">Company</span><select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label>
+          <label className="field span-4"><span className="field-label">Alternate mobile</span><input name="altPhone" inputMode="numeric" maxLength={10} /></label>
+          <label className="field span-4"><span className="field-label">Pincode</span><input name="pincode" aria-label="Pincode" inputMode="numeric" maxLength={6} value={pincode} onChange={async (event) => {
             const value = event.target.value.replace(/\D/g, "").slice(0, 6);
             setPincode(value);
             if (/^[1-9]\d{5}$/.test(value)) {
@@ -295,51 +335,23 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
               if (hit) { setDistrictId(hit.districtId); setStateId(hit.stateId); if (hit.areaId) { setAreaId(hit.areaId); setAreaQuery(hit.area); } if (hit.tehsilId) setTehsilId(hit.tehsilId); }
             }
           }} /></label>
-        </div>
-      </section>
-      <section className="book-card">
-        <header className="book-card-head"><span>2</span><div><h2>Product &amp; Serial Information</h2><p>Product, serial, portal, Saral, and the portal ticket number.</p></div></header>
-        <div className="book-grid">
-          <label className="field span-4"><span className="field-label">Company</span><select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Category</span><select value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
-            <option value="">Product category</option>
-            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select></label>
-          <label className="field span-4"><span className="field-label">Product</span><select value={productId} onChange={(event) => chooseProduct(event.target.value)}><option value="">Product</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Brand</span><select name="brandId" defaultValue=""><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Product name</span><input name="productDetails" /></label>
-          <label className="field span-4"><span className="field-label">Purchase date</span><input name="purchaseDate" placeholder="dd/mm/yyyy" /></label>
-          <label className="field span-4"><span className="field-label">Portal</span><select name="portal" defaultValue=""><option value="">Not set</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Portal ticket no.</span><input name="portalNo" /></label>
-          <label className="field span-4"><span className="field-label">Saral / beneficiary id</span><input name="saralId" /></label>
-          <label className="field span-4"><span className="field-label">MSEDCL request no.</span><input name="msedclRequestNo" /></label>
-          <label className="field span-4"><span className="field-label">Portal status</span><input name="portalStatus" /></label>
+          <label className="field span-4"><span className="field-label">Village / block</span><input name="village" value={areaQuery} onChange={async (event) => {
+            const value = event.target.value;
+            setAreaQuery(value);
+            if (!districtId || value.length < 2) return;
+            const response = await fetch(`/api/desk/geo?kind=area&districtId=${districtId}&q=${encodeURIComponent(value)}`);
+            if (response.ok) setAreaHits((await response.json()).rows ?? []);
+          }} />
+            {areaHits.map((hit) => <button type="button" key={hit.id} className="chip" onClick={() => { setAreaId(hit.id); setAreaQuery(hit.label); setAreaHits([]); }}>{hit.label}</button>)}
+          </label>
+          <label className="field span-4"><span className="field-label">Schedule date</span><input name="scheduleDate" placeholder="dd/mm/yyyy" inputMode="numeric" /></label>
+          <label className="field span-4"><span className="field-label">Source</span><select name="source" defaultValue="CALL">{SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Scheme</span><input name="schemeName" /></label>
           <label className="field span-4"><span className="field-label">Sub-type</span><input name="subType" /></label>
-          <label className="field span-4"><span className="field-label">MSEDCL status</span><input name="msedclStatus" /></label>
-          <label className="field span-4"><span className="field-label">Request subtype</span><input name="requestSubtype" /></label>
-          <label className="field span-4"><span className="field-label">MSEDCL consumer no.</span><input name="msedclConsumerNo" /></label>
-          <label className="field span-4"><span className="field-label">Subdivision</span><input name="msedclSubdivision" /></label>
+          <label className="field span-4"><span className="field-label">Product name</span><input name="productDetails" /></label>
         </div>
-      </section>
-      <section className="book-card">
-        <header className="book-card-head"><span>3</span><div><h2>Complaint Details &amp; Assignment</h2><p>Call type, nature of complaint, and remarks.</p></div></header>
-        <div className="book-grid">
-          <label className="field span-4"><span className="field-label">Call type <span className="req">*</span></span><select value={callType} onChange={(event) => setCallType(event.target.value)}>{CALL_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Nature of complaint <span className="req">*</span></span><select name="natureId" defaultValue=""><option value="">Nature of complaint</option>{(options.issues as Option[]).map((issue) => <option key={issue.id} value={issue.id}>{issue.name}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Source</span><select name="source" defaultValue="CALL">{SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="field span-4"><span className="field-label">Schedule date</span><input name="scheduleDate" placeholder="dd/mm/yyyy" inputMode="numeric" /></label>
-          <label className="field span-8"><span className="field-label">Remarks</span><input name="natureText" /></label>
-        </div>
-      </section>
-      <section className="book-card">
-        <header className="book-card-head"><span>4</span><div><h2>Assignment and priority</h2><p>The state head assigns a technician after the complaint is saved.</p></div></header>
-        <div className="book-grid">
-          <label className="field span-4"><span className="field-label">Priority</span><select name="priority" defaultValue="NORMAL">{PRIORITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <div className="field span-8"><span className="field-label">Assignment</span><p className="book-note">{suggested ? `Suggested later: ${suggested.name}` : "Unassigned until a state head confirms."} {customerName || "Customer"} · {districtName || "Location"}{pincode ? ` · ${pincode}` : ""} · {productName || "Product"}</p></div>
-        </div>
-        {error && <div className="banner bad">{error}</div>}
-      </section>
+      </details>
+      {error && <div className="banner bad">{error}</div>}
       <div className="book-actions">
         <button type="button" className="btn line" onClick={() => window.location.reload()}>Cancel</button>
         <button className="btn" disabled={pending}>{pending ? "Booking…" : "Save"}</button>

@@ -10,7 +10,7 @@ const ACTIVE = Prisma.sql`'OPEN','ASSIGNED','REASSIGNED','PENDING','PENDING_CLOS
 export async function loadDeskOverview(user: SessionUser, scope: string) {
   const where = deskScopeSql(user, scope, "c");
   const now = new Date();
-  const [penalty, videoRows, insuranceRows, openRows] = await Promise.all([
+  const [penalty, videoRows, insuranceRows, openRows, statusRows] = await Promise.all([
     loadPenaltyMonitor(user, scope, {}),
     prisma.$queryRaw<{ n: number }[]>`
       SELECT COUNT(*)::int AS n
@@ -37,6 +37,15 @@ export async function loadDeskOverview(user: SessionUser, scope: string) {
       FROM "Complaint" c
       WHERE ${where} AND c.status IN (${ACTIVE})
     `,
+    prisma.$queryRaw<{ status: string; n: number; archived: number; reassigned: number }[]>`
+      SELECT c.status,
+        COUNT(*) FILTER (WHERE c.archived = false)::int AS n,
+        COUNT(*) FILTER (WHERE c.archived = true)::int AS archived,
+        COUNT(*) FILTER (WHERE c."reassignedOnce" = true AND c.archived = false)::int AS reassigned
+      FROM "Complaint" c
+      WHERE ${where}
+      GROUP BY c.status
+    `,
   ]);
   const risk = penalty.items.filter((row) => row.penalty && (row.penalty.penaltyRunning || row.penalty.overdue || row.penalty.approaching));
   return {
@@ -45,6 +54,16 @@ export async function loadDeskOverview(user: SessionUser, scope: string) {
     videoPending: videoRows[0]?.n ?? 0,
     insuranceOld: insuranceRows[0]?.n ?? 0,
     allOpen: openRows[0]?.n ?? 0,
+    unassigned: statusRows.find((row) => row.status === "OPEN")?.n ?? 0,
+    assigned: statusRows.filter((row) => row.status === "ASSIGNED" || row.status === "REASSIGNED").reduce((sum, row) => sum + row.n, 0),
+    pending: statusRows.find((row) => row.status === "PENDING")?.n ?? 0,
+    closed: statusRows.find((row) => row.status === "CLOSED")?.n ?? 0,
+    happy: statusRows.find((row) => row.status === "HAPPY_CALLING")?.n ?? 0,
+    cancelled: statusRows.find((row) => row.status === "CANCELLED")?.n ?? 0,
+    pendingClosure: statusRows.find((row) => row.status === "PENDING_CLOSURE")?.n ?? 0,
+    closedUnverified: statusRows.find((row) => row.status === "CLOSED_UNVERIFIED")?.n ?? 0,
+    archived: statusRows.reduce((sum, row) => sum + row.archived, 0),
+    reassigned: statusRows.reduce((sum, row) => sum + row.reassigned, 0),
     queue: risk.slice(0, 8),
   };
 }

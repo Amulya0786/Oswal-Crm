@@ -13,8 +13,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
   if (user.mustChangePassword) redirect("/password");
   const pathname = (await headers()).get("x-pathname") ?? "/";
   if (!pathAllowed(user.role, pathname)) {
-    const denied = pathname.startsWith("/assign") ? "assign" : "page";
-    redirect(`/?denied=${denied}`);
+    redirect("/");
   }
   const version = await getVersion();
   return <Shell user={user} scope={scope} version={version}>{children}</Shell>;

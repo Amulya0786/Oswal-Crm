@@ -21,6 +21,7 @@ import { storeAudio, transcribe } from "@/server/speech";
 import { DEFAULT_SLABS, DEFAULT_WEIGHTS, incentiveFor, performanceScore } from "@/lib/phase3";
 import { issueReportKey } from "@/lib/report-key";
 import { normalizePhone, displayPhone } from "@/lib/mask";
+import { normaliseSerial } from "@/lib/quality";
 import { passwordProblem } from "@/lib/password";
 import { ACTIVE_STATUSES } from "@/lib/labels";
 
@@ -256,7 +257,33 @@ async function route(method: string, slug: string[], req: Request) {
       : [];
     const duplicates = classifyDuplicates(rows, { phone, serialNo: serial, companyId: companyId ?? "" });
     const history = phone.length >= 10 ? await loadCustomerHistory(phone) : null;
-    return json({ customers, duplicates, history });
+    const serialNorm = serial ? normaliseSerial(serial) : "";
+    const asset = serialNorm.length >= 3
+      ? await prisma.asset.findFirst({
+          where: { serialNorm },
+          select: { productId: true, productName: true, installedAt: true, companyId: true, product: { select: { categoryId: true, name: true } } },
+        })
+      : null;
+    const lastSerial = serial
+      ? await prisma.complaint.findFirst({
+          where: { serialNo: serial },
+          orderBy: { bookDate: "desc" },
+          select: { productId: true, categoryId: true, brandId: true, purchaseDate: true, productDetails: true, companyId: true },
+        })
+      : null;
+    return json({
+      customers,
+      duplicates,
+      history,
+      asset: asset || lastSerial ? {
+        productId: asset?.productId ?? lastSerial?.productId ?? null,
+        categoryId: asset?.product?.categoryId ?? lastSerial?.categoryId ?? null,
+        brandId: lastSerial?.brandId ?? null,
+        purchaseDate: lastSerial?.purchaseDate ?? (asset?.installedAt ? asset.installedAt.toISOString().slice(0, 10) : null),
+        productName: asset?.product?.name ?? asset?.productName ?? lastSerial?.productDetails ?? null,
+        companyId: asset?.companyId ?? lastSerial?.companyId ?? null,
+      } : null,
+    });
   }
 
   if (method === "POST" && head === "customers" && id === "merge") {

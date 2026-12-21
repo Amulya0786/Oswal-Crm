@@ -1,7 +1,7 @@
 import type { Role } from "@/lib/types";
 
 const ADMIN_ONLY = ["/health", "/import"];
-const REMOVED = ["/leave", "/expenses", "/contracts", "/map", "/attendance"];
+const REMOVED = ["/leave", "/expenses", "/contracts", "/map", "/attendance", "/connect", "/assist", "/developers"];
 
 const BLOCKED: Partial<Record<Role, string[]>> = {
   CALL_CENTRE: ["/masters", "/reports", "/import", "/settings", "/security", "/connect", "/performance", "/assist", "/analytics", "/exports"],

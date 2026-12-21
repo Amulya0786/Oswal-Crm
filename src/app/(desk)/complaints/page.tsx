@@ -50,12 +50,20 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         </div>
         {user.caps.book && <Link className="btn" href="/complaints/book">{t("Book")}</Link>}
       </div>
-      <nav className="view-tabs" aria-label="Saved views">
-        <Link className={filters.statusGroup === "active" && !filters.penalty && !filters.video && !filters.insuranceOld ? "active" : ""} href="/complaints?statusGroup=active">All Open <b>{overview.allOpen}</b></Link>
+      <nav className="view-tabs" aria-label="Complaint queues">
+        <Link className={!filters.status && !filters.penalty && !filters.video && !filters.archived && filters.reassigned !== "1" && (filters.statusGroup === "active" || !filters.statusGroup) ? "active" : ""} href="/complaints?statusGroup=active">All Open <b>{overview.allOpen}</b></Link>
+        <Link className={filters.status === "OPEN" ? "active" : ""} href="/complaints?status=OPEN">Unassigned <b>{overview.unassigned}</b></Link>
+        <Link className={filters.status === "ASSIGNED" ? "active" : ""} href="/complaints?status=ASSIGNED">Assigned <b>{overview.assigned}</b></Link>
+        <Link className={filters.status === "PENDING" ? "active" : ""} href="/complaints?status=PENDING">Pending <b>{overview.pending}</b></Link>
         <Link className={filters.penalty === "1" ? "active" : ""} href="/complaints?penalty=1">Penalty Risk <b>{overview.penaltyRisk}</b></Link>
         <Link className={filters.video === "pending" ? "active" : ""} href="/complaints?video=pending">Video Pending <b>{overview.videoPending}</b></Link>
-        <Link className={filters.insuranceOld === "1" ? "active" : ""} href="/complaints?insuranceOld=1">Insurance &gt;30d <b>{overview.insuranceOld}</b></Link>
-        <Link className={filters.status === "OPEN" ? "active" : ""} href="/complaints?status=OPEN">Unassigned</Link>
+        <Link className={filters.status === "CLOSED" ? "active" : ""} href="/complaints?status=CLOSED">Closed <b>{overview.closed}</b></Link>
+        <Link className={filters.status === "HAPPY_CALLING" ? "active" : ""} href="/complaints?status=HAPPY_CALLING">Happy Calling <b>{overview.happy}</b></Link>
+        <Link className={filters.status === "CANCELLED" ? "active" : ""} href="/complaints?status=CANCELLED">Cancelled <b>{overview.cancelled}</b></Link>
+        <Link className={filters.archived === "only" ? "active" : ""} href="/complaints?archived=only">Archived <b>{overview.archived}</b></Link>
+        <Link className={filters.status === "PENDING_CLOSURE" ? "active" : ""} href="/complaints?status=PENDING_CLOSURE">Pending Closure <b>{overview.pendingClosure}</b></Link>
+        <Link className={filters.reassigned === "1" ? "active" : ""} href="/complaints?reassigned=1">Re-Assigned <b>{overview.reassigned}</b></Link>
+        <Link className={filters.status === "CLOSED_UNVERIFIED" ? "active" : ""} href="/complaints?status=CLOSED_UNVERIFIED">Closed unverified <b>{overview.closedUnverified}</b></Link>
       </nav>
       <form className="filter-panel" action="/complaints" id="complaint-filters">
         {filters.reassigned === "1" && <input type="hidden" name="reassigned" value="1" />}
@@ -63,13 +71,20 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         {filters.video === "pending" && <input type="hidden" name="video" value="pending" />}
         {filters.insuranceOld === "1" && <input type="hidden" name="insuranceOld" value="1" />}
         {typeof sp.advanced === "string" && <input type="hidden" name="advanced" value="1" />}
+        <input type="hidden" name="dateOn" value={filters.dateOn ?? "book"} />
+        {filters.serialPending === "1" && <input type="hidden" name="serialPending" value="1" />}
         <div className="filter-bar">
           <label className="stack">{t("Search")}<input name="q" aria-label={t("Search")} defaultValue={filters.q ?? ""} autoFocus={sp.advanced === "1"} placeholder="Ticket, name, phone, serial" /></label>
           <label className="stack">{t("Status")}<select name="status" aria-label={t("Status")} defaultValue={filters.status ?? ""}><option value="">{t("Any status")}</option>{STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="stack">{t("State")}<select name="stateId" aria-label={t("State")} defaultValue={filters.stateId ?? ""}><option value="">{t("Any state")}</option>{states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}</select></label>
-          <label className="stack">Portal<select name="portal" aria-label="Portal" defaultValue={filters.portal ?? ""}><option value="">Any portal</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="stack">Portal / Brand<select name="portal" aria-label="Portal" defaultValue={filters.portal ?? ""}><option value="">Any portal</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          <label className="stack">{t("From")}<input name="from" aria-label={t("From")} placeholder="dd/mm/yyyy" defaultValue={filters.from ?? ""} /></label>
+          <label className="stack">{t("To")}<input name="to" aria-label={t("To")} placeholder="dd/mm/yyyy" defaultValue={filters.to ?? ""} /></label>
           <button className="btn sl-search" type="submit">Search</button>
         </div>
+        <nav className="view-tabs" aria-label="Quick filters">
+          <Link className={filters.serialPending === "1" ? "active" : ""} href="/complaints?serialPending=1">Missing Serial</Link>
+        </nav>
         <details className="filter-more" open={sp.advanced === "1" || Boolean(filters.hold || filters.callType || filters.categoryId || filters.productId || filters.natureId || filters.source || filters.engineerId || filters.stateId || filters.districtId || filters.priority || filters.nameReview || filters.archived)}>
           <summary>More filters</summary>
           <div className="filter-grid">
@@ -81,9 +96,6 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
             <label className="stack">Nature<select name="natureId" aria-label="Nature of complaint" defaultValue={filters.natureId ?? ""}><option value="">Any nature</option>{issues.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
             <label className="stack">Source<select name="source" aria-label="Complaint source" defaultValue={filters.source ?? ""}><option value="">Any source</option>{SOURCES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
             <label className="stack">Engineer<select name="engineerId" aria-label="Engineer" defaultValue={filters.engineerId ?? ""}><option value="">Any engineer</option>{engineers.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-            <label className="stack">Dates<select name="dateOn" aria-label="Date field" defaultValue={filters.dateOn ?? "book"}><option value="book">Book date</option><option value="schedule">Schedule date</option></select></label>
-            <label className="stack">{t("From")}<input name="from" aria-label={t("From")} placeholder="dd/mm/yyyy" defaultValue={filters.from ?? ""} /></label>
-            <label className="stack">{t("To")}<input name="to" aria-label={t("To")} placeholder="dd/mm/yyyy" defaultValue={filters.to ?? ""} /></label>
             <label className="stack">City / district<select name="districtId" aria-label="City or district" defaultValue={filters.districtId ?? ""}><option value="">Any city or district</option>{districts.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
             <label className="stack">{t("Priority")}<select name="priority" aria-label={t("Priority")} defaultValue={filters.priority ?? ""}><option value="">{t("Any priority")}</option><option>LOW</option><option>NORMAL</option><option>HIGH</option><option>URGENT</option></select></label>
             <label className="stack">{t("Name")}<select name="nameReview" aria-label={t("Name")} defaultValue={filters.nameReview ?? ""}><option value="">{t("Any name")}</option><option value="1">{t("Name needs review")}</option></select></label>

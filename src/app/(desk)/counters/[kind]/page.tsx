@@ -38,8 +38,12 @@ export default async function CounterPage({ params }: { params: Promise<{ kind: 
   ].join("\n");
   return (
     <div>
+      <nav className="view-tabs">
+        <Link className={kind === "state" ? "active" : ""} href="/counters/state">State</Link>
+        <Link className={kind === "brand" ? "active" : ""} href="/counters/brand">Brand</Link>
+      </nav>
       <div className="page-head">
-        <h1>{title}</h1>
+        <h1>Ticket Counter · {kind === "state" ? "State" : "Brand"}</h1>
         <a className="btn export-btn" download={`${kind}-ticket-counter.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>Export Data</a>
       </div>
       <div className="summary-strip">
@@ -96,7 +100,6 @@ export default async function CounterPage({ params }: { params: Promise<{ kind: 
         </table>
       </div>
       {!rows.length && <p>No complaints in this view.</p>}
-      <p className="muted"><Link href={kind === "state" ? "/counters/brand" : "/counters/state"}>{kind === "state" ? "Brand Ticket Counter" : "State Ticket Counter"}</Link></p>
     </div>
   );
 }
