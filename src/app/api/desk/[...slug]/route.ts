@@ -509,10 +509,15 @@ async function route(method: string, slug: string[], req: Request) {
   }
 
   if (head === "report-export" && method === "GET") {
-    if (!user.caps.security) return json({ error: "Admins only" }, 403);
+    if (!user.caps.security && !user.caps.report) return json({ error: "You cannot export reports" }, 403);
     const { runReport } = await import("@/server/reports");
     const report = await runReport(url.searchParams.get("slug") ?? "", user, scope, filtersFromRecord(Object.fromEntries(url.searchParams.entries())));
     if (!report) return json({ error: "Unknown report" }, 404);
+    if (url.searchParams.get("format") === "pdf") {
+      const { textPdf } = await import("@/lib/pdf");
+      const lines = [report.title, ...report.rows.slice(0, 40).map((row) => report.columns.map((column) => `${column.label}: ${String((row as Record<string, unknown>)[column.key] ?? "")}`).join(" · "))];
+      return new Response(textPdf(report.title, lines), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${report.slug}.pdf"` } });
+    }
     const header = report.columns.map((column) => column.label).join(",");
     const lines = report.rows.map((row) => report.columns.map((column) => {
       const value = String((row as Record<string, unknown>)[column.key] ?? "");

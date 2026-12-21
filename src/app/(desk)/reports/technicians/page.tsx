@@ -29,6 +29,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
           <p className="muted">Closures, first-time fix, reopen count, and call details.</p>
         </div>
         <a className="btn export-btn" href="/api/desk/report-export?slug=technician-performance">Excel</a>
+        <a className="btn line" href="/api/desk/report-export?slug=technician-performance&format=pdf">PDF</a>
       </div>
       <nav className="view-tabs">
         <Link className={tab !== "calls" ? "active" : ""} href="/reports/technicians">Performance</Link>

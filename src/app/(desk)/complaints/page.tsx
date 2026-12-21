@@ -62,6 +62,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         <Link className={filters.insuranceOld === "1" ? "active" : ""} href="/complaints?insuranceOld=1">Insurance &gt;30d <b>{overview.insuranceOld}</b></Link>
         <Link className={filters.status === "CLOSED" ? "active" : ""} href="/complaints?status=CLOSED">Closed <b>{overview.closed}</b></Link>
         <Link className={filters.today === "1" ? "active" : ""} href="/complaints?today=1">Needs Action Today</Link>
+        {user.caps.happy && <Link href="/happy-calling">Happy Calling</Link>}
         <details className="more-views">
           <summary>More Views ▾</summary>
           <Link href="/complaints?status=HAPPY_CALLING">Happy Calling</Link>

@@ -244,6 +244,7 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
       (${col(alias, "portal")} IN ('MSEDCL','HAREDA','MEDA','PM_KUSUM') AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -6)})
       OR (${status} IN ('CLOSED','HAPPY_CALLING') AND ${col(alias, "portal")} IN ('MSEDCL','HAREDA','MEDA') AND (${col(alias, "portalStatus")} IS NULL OR ${col(alias, "portalStatus")} NOT ILIKE '%close%'))
       OR (${col(alias, "callType")} = 'INSURANCE' AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -30)})
+      OR (${status} = 'OPEN' AND ${col(alias, "happyStatus")} = 'REOPENED')
     )`);
   }
   if (filters.audit === "1") {
@@ -252,6 +253,8 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
       OR ${col(alias, "gpsFar")} = true
       OR (${col(alias, "closeDistanceKm")} IS NOT NULL AND ${col(alias, "closeDistanceKm")} > 25)
       OR (${col(alias, "serialNorm")} IS NOT NULL AND (SELECT COUNT(*) FROM "Complaint" repeat WHERE repeat."serialNorm" = ${col(alias, "serialNorm")}) >= 3)
+      OR ${col(alias, "integrityReason")} IS NOT NULL
+      OR ${col(alias, "qaFlag")} = true
     )`);
   }
   if (filters.insuranceOld === "1") {

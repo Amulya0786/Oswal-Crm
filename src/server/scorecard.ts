@@ -60,6 +60,11 @@ export async function scorecardWorkbook(data: Awaited<ReturnType<typeof loadScor
     sheet.addRow(["Name", "Tickets", "Closed", "Closure %", "TAT hours", "First-time fix %", "Repeat %", "Feedback"]);
     for (const row of rows) sheet.addRow([row.label, row.tickets, row.closed, row.closureRate, row.tatHours ?? "", row.firstTimeFix, row.repeatRate, row.feedback ?? ""]);
   }
+  const happy = book.addWorksheet("Happy Calling");
+  happy.addRow(["Name", "% Verified Happy", "Reopened Count", "Never-Visited Alerts", "Money-Demanded Alerts"]);
+  for (const row of data.technicians) {
+    happy.addRow([row.label, row.feedback ?? "", "", "", ""]);
+  }
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 

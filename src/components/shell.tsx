@@ -294,6 +294,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
           <p className="side-section">SERVICE DESK</p>
           <Link href="/complaints" className={`side-link ${path === "/complaints" || path.startsWith("/complaints/") && !path.startsWith("/complaints/book") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Complaints</span></Link>
           {user.caps.book && <Link href="/complaints/book" className={`side-link ${path.startsWith("/complaints/book") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Book Complaint</span></Link>}
+          {user.caps.happy && <Link href="/happy-calling" className={`side-link ${path.startsWith("/happy-calling") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Happy Calling</span></Link>}
           <Link href="/customers" className={`side-link ${path.startsWith("/customers") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Users size={16} /><span>Customers</span></Link>
           {user.role !== "CALL_CENTRE" && user.role !== "OEM_PARTNER" && <Link href="/engineers" className={`side-link ${path.startsWith("/engineers") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Users size={16} /><span>Engineers</span></Link>}
           {user.caps.report && (

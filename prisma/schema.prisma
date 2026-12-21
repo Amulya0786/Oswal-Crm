@@ -549,6 +549,13 @@ model Complaint {
   happyRating       Int?
   happyRemarks      String?
   happyAt           DateTime?
+  happyStatus       String    @default("PENDING")
+  happyAttempts     Int       @default(0)
+  happyPumpRunning  Boolean?
+  happyVisited      Boolean?
+  happyExtraMoney   Boolean?
+  happySatisfaction String?
+  integrityReason   String?
   closedAt          DateTime?
   solvedAt          DateTime?
   closureProof      String?

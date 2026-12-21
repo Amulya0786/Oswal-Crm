@@ -16,7 +16,7 @@ export function capabilities(role: Role): Capabilities {
     book: can(["ADMIN", "CALL_CENTRE", "CALL_CLOSER", "AREA_MANAGER", "STATE_HEAD", "DEALER", "OEM_PARTNER"]),
     assign: can(["ADMIN", "AREA_MANAGER", "STATE_HEAD"]),
     close: can(["ADMIN", "CALL_CLOSER", "AREA_MANAGER", "STATE_HEAD", "TECHNICIAN"]),
-    happy: can(["ADMIN", "CALL_CENTRE", "CALL_CLOSER"]),
+    happy: can(["ADMIN", "CALL_CENTRE", "CALL_CLOSER", "STATE_HEAD", "AREA_MANAGER"]),
     cancel: can(["ADMIN", "STATE_HEAD"]),
     hold: can(["ADMIN", "AREA_MANAGER", "STATE_HEAD", "TECHNICIAN"]),
     note: can(["ADMIN", "CALL_CENTRE", "CALL_CLOSER", "AREA_MANAGER", "STATE_HEAD", "TECHNICIAN", "DEALER", "OEM_PARTNER"]),

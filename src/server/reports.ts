@@ -211,13 +211,18 @@ export async function runReport(slug: string, user: SessionUser, scope: string, 
     return { ...meta, columns: cols(["callType", "open", "overdue"]), rows, total: rows.length, page: 1, pageSize: rows.length };
   }
   if (slug === "technician-performance") {
-    const rows = await prisma.$queryRaw<{ technician: string; open: number; closed: number; overdue: number }[]>`
+    const rows = await prisma.$queryRaw<{ technician: string; open: number; closed: number; overdue: number; verifiedHappy: number; reopened: number; neverVisited: number; moneyDemanded: number }[]>`
       SELECT COALESCE(NULLIF(btrim(c."assignedName"), ''), 'Unassigned') AS technician,
         COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING'))::int AS open,
         COUNT(*) FILTER (WHERE c.status IN ('CLOSED','HAPPY_CALLING'))::int AS closed,
-        COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."slaDueAt" IS NOT NULL AND c."slaDueAt" <= NOW())::int AS overdue
+        COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."slaDueAt" IS NOT NULL AND c."slaDueAt" <= NOW())::int AS overdue,
+        CASE WHEN COUNT(*) FILTER (WHERE c."happyAt" IS NOT NULL OR c.status = 'HAPPY_CALLING') = 0 THEN 0
+          ELSE ROUND(100.0 * COUNT(*) FILTER (WHERE c."happySatisfaction" = 'HAPPY' OR c."happyRating" >= 4) / COUNT(*) FILTER (WHERE c."happyAt" IS NOT NULL OR c.status = 'HAPPY_CALLING'))::int END AS "verifiedHappy",
+        COUNT(*) FILTER (WHERE c."happyStatus" = 'REOPENED')::int AS reopened,
+        COUNT(*) FILTER (WHERE c."happyVisited" = false OR c."integrityReason" ILIKE '%Never Visited%')::int AS "neverVisited",
+        COUNT(*) FILTER (WHERE c."happyExtraMoney" = true OR c."integrityReason" ILIKE '%Money Demanded%')::int AS "moneyDemanded"
       FROM "Complaint" c WHERE ${reportWhere(user, scope, filters)} GROUP BY 1 ORDER BY 2 DESC LIMIT 200`;
-    return { ...meta, columns: cols(["technician", "open", "closed", "overdue"]), rows, total: rows.length, page: 1, pageSize: rows.length };
+    return { ...meta, columns: cols(["technician", "open", "closed", "overdue", "verifiedHappy", "reopened", "neverVisited", "moneyDemanded"]), rows, total: rows.length, page: 1, pageSize: rows.length };
   }
   if (slug === "state-district-mis") {
     const rows = await prisma.$queryRaw<{ state: string; district: string; open: number; overdue: number }[]>`
@@ -306,7 +311,7 @@ function cols(keys: string[]) {
     msedclConsumerNo: "MSEDCL consumer", msedclRequestNo: "MSEDCL request no", portalStatus: "Portal status", portalNo: "Portal no", priority: "Priority",
     slice: "Breakdown", label: "Name", repeats: "Repeat failures", rate: "Repeat rate %",
     customer: "Customer", mtbf_days: "MTBF days", intervals: "Intervals",
-    technician: "Technician", reopened: "Reopened within 30 days",
+    technician: "Technician", reopened: "Reopened Count", verifiedHappy: "% Verified Happy", neverVisited: "Never-Visited Alerts", moneyDemanded: "Money-Demanded Alerts",
     fixed: "First-time fix", not_fixed: "Not first-time", unknown: "Not scored yet", first_time_fix_pct: "First-time fix %",
   };
   return keys.map((key) => ({ key, label: labels[key] ?? key }));
