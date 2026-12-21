@@ -225,6 +225,14 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
   if (filters.video === "pending") {
     parts.push(Prisma.sql`${col(alias, "portal")} = 'MSEDCL' AND ${status} IN (${Prisma.join(ACTIVE)}) AND (${col(alias, "msedclVideoUrl")} IS NULL OR ${col(alias, "msedclVideoUrl")} = '') AND NOT EXISTS (SELECT 1 FROM "FieldMedia" m WHERE m."complaintId" = ${col(alias, "id")} AND UPPER(m.kind) IN ('SITE_VIDEO', 'VIDEO'))`);
   }
+  if (filters.audit === "1") {
+    parts.push(Prisma.sql`(
+      (${col(alias, "closedAt")} IS NOT NULL AND ${col(alias, "assignedAt")} IS NOT NULL AND ${col(alias, "closedAt")} - ${col(alias, "assignedAt")} < interval '10 minutes' AND NOT EXISTS (SELECT 1 FROM "VisitCheck" v WHERE v."complaintId" = ${col(alias, "id")} AND v.kind = 'ARRIVE'))
+      OR ${col(alias, "gpsFar")} = true
+      OR (${col(alias, "closeDistanceKm")} IS NOT NULL AND ${col(alias, "closeDistanceKm")} > 25)
+      OR (${col(alias, "serialNorm")} IS NOT NULL AND (SELECT COUNT(*) FROM "Complaint" repeat WHERE repeat."serialNorm" = ${col(alias, "serialNorm")}) >= 3)
+    )`);
+  }
   if (filters.insuranceOld === "1") {
     parts.push(Prisma.sql`${col(alias, "callType")} = 'INSURANCE' AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -30)}`);
   }
@@ -284,6 +292,7 @@ export function filtersFromRecord(input: Record<string, string | string[] | unde
     penalty: one("penalty"),
     video: one("video"),
     insuranceOld: one("insuranceOld"),
+    audit: one("audit"),
     sort: one("sort"),
     dir: one("dir"),
     page: num("page"),

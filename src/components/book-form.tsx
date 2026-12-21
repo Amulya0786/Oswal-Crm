@@ -48,6 +48,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [purchaseDate, setPurchaseDate] = useState("");
   const [autoFilled, setAutoFilled] = useState(false);
   const [pinHint, setPinHint] = useState("");
+  const [saralId, setSaralId] = useState("");
   const [history, setHistory] = useState<null | {
     customerId: string;
     name: string;
@@ -65,9 +66,9 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
 
 
   useEffect(() => {
-    if (phone.replace(/\D/g, "").length < 10 && serial.length < 3) return;
+    if (phone.replace(/\D/g, "").length < 10 && serial.length < 3 && saralId.trim().length < 3) return;
     const handle = setTimeout(async () => {
-      const response = await fetch(`/api/desk/lookup?phone=${phone}&serial=${encodeURIComponent(serial)}&companyId=${companyId}`);
+      const response = await fetch(`/api/desk/lookup?phone=${phone}&serial=${encodeURIComponent(serial)}&saral=${encodeURIComponent(saralId)}&companyId=${companyId}`);
       if (!response.ok) { showToast("Lookup failed"); return; }
       const body = await response.json();
       setCustomer(body.customers?.[0] ?? null);
@@ -89,7 +90,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
       }
     }, 250);
     return () => clearTimeout(handle);
-  }, [phone, serial, companyId]);
+  }, [phone, serial, saralId, companyId]);
 
   useEffect(() => {
     if (!companyId || (!pincode && !districtId)) return;
@@ -262,8 +263,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         {warning?.reason && (
           <div className="banner">
             {warning.reason}{" "}
-            {(warning.open ?? warning.duplicates ?? []).map((row: { ticketNo: string }) => (
-              <a key={row.ticketNo} href={`/complaints/${row.ticketNo}`}>{row.ticketNo}</a>
+            {(warning.open ?? warning.duplicates ?? warning.recentWeek ?? []).map((row: { ticketNo: string }) => (
+              <a key={row.ticketNo} href={`/complaints/${row.ticketNo}`}>Open {row.ticketNo}</a>
             ))}
             <label><input type="checkbox" checked={ack} onChange={(event) => setAck(event.target.checked)} /> Override</label>
             <input value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} placeholder="Reason" />
@@ -309,7 +310,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
           {autoFilled && <p className="field span-4 muted">Brand, category, and purchase date were filled from the serial or product. You can still edit them.</p>}
           <label className="field span-4"><span className="field-label">Portal</span><select name="portal" value={portal} onChange={(event) => setPortal(event.target.value)}><option value="">Not set</option>{PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Portal ticket no.</span><input name="portalNo" /></label>
-          <label className="field span-4"><span className="field-label">Saral / beneficiary id</span><input name="saralId" /></label>
+          <label className="field span-4"><span className="field-label">Saral / beneficiary id</span><input name="saralId" value={saralId} onChange={(event) => setSaralId(event.target.value)} /></label>
           {portal === "MSEDCL" && <>
             <label className="field span-4"><span className="field-label">MSEDCL request no.</span><input name="msedclRequestNo" /></label>
             <label className="field span-4"><span className="field-label">MSEDCL status</span><input name="msedclStatus" /></label>

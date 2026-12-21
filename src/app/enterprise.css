@@ -16,6 +16,7 @@ body, .app, .main { background: #f8fafc; color: #0f172a; }
 .num, .sl-tile b, .kpi-card b, td.num, .tabular { font-variant-numeric: tabular-nums; }
 .mono { font-variant-numeric: tabular-nums; }
 
+.sync-bar { position: sticky; top: 0; z-index: 3; }
 .workspace { grid-template-columns: 232px minmax(0, 1fr); }
 .app.collapsed .workspace { grid-template-columns: 76px minmax(0, 1fr); }
 .sidebar {

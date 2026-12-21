@@ -100,6 +100,7 @@ export type ComplaintFilters = {
   penalty?: string;
   video?: string;
   insuranceOld?: string;
+  audit?: string;
   page?: number;
   pageSize?: number;
   cursor?: string;

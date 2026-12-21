@@ -1,10 +1,13 @@
 "use client";
 
-export function PortalProof({ complaintId, missing, canUpload }: { complaintId: string; missing: string[]; canUpload: boolean }) {
+import { SiteCapture } from "@/components/site-capture";
+
+export function PortalProof({ complaintId, missing, canUpload, ticketNo, place }: { complaintId: string; missing: string[]; canUpload: boolean; ticketNo?: string; place?: string }) {
   return (
     <section className="panel" style={{ marginTop: 12 }}>
       <h2>Portal proof</h2>
       {missing.length ? <p className="banner">Still missing before portal closure: {missing.join(", ")}.</p> : <p>Site video and signed JCR are on file.</p>}
+      {canUpload && ticketNo && <SiteCapture complaintId={complaintId} ticketNo={ticketNo} place={place ?? ""} />}
       {canUpload && (
         <div className="filters">
           <ProofUpload complaintId={complaintId} slot="SITE_VIDEO" label="Site video" accept="video/*" />

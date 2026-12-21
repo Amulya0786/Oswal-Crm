@@ -17,6 +17,7 @@ import { coverStatus } from "@/lib/history";
 import { VoiceBox } from "@/components/voice-box";
 import { NameReviewChip } from "@/components/name-review";
 import { ClickToCall } from "@/components/click-to-call";
+import { fraudReasons } from "@/lib/fraud-guard";
 
 export const metadata = { title: "Complaint" };
 
@@ -38,6 +39,9 @@ export default async function ComplaintDetail({ params, searchParams }: { params
   const penalty = assessPortalPenalty({ portal: complaint.portal, stateName: complaint.stateName, status: complaint.status, bookDate: complaint.bookDate, rules });
   const mismatch = portalMismatch(complaint);
   const missingProof = isPortalTicket(complaint.portal) ? missingPortalProof(complaint.media.map((file) => file.kind)) : [];
+  const arrived = await prisma.visitCheck.findFirst({ where: { complaintId: complaint.id, kind: "ARRIVE" }, select: { id: true } });
+  const serialCount = complaint.serialNorm ? await prisma.complaint.count({ where: { serialNorm: complaint.serialNorm } }) : 0;
+  const audit = fraudReasons({ assignedAt: complaint.assignedAt, closedAt: complaint.closedAt, arrived: Boolean(arrived), gpsFar: complaint.gpsFar, closeDistanceKm: complaint.closeDistanceKm, serialCount });
   if (complaint.msedclVideoUrl) {
     const videoAt = missingProof.indexOf("site video");
     if (videoAt >= 0) missingProof.splice(videoAt, 1);
@@ -51,6 +55,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           <h1 className="mono">{complaint.ticketNo}</h1>
           <p>
             <span className={statusClass(complaint.status)}>{labelOf(STATUSES, complaint.status)}</span>
+            {audit.length > 0 && <span className="pill bad">Risk / Audit</span>}
             {" "}<span className="pill info">{portalLabel(complaint.portal)}</span>
             {" "}{labelOf(CALL_TYPES, complaint.callType)} · {labelOf(PRIORITIES, complaint.priority)} · {age} days
             {complaint.slaBreached && " · SLA breached"}
@@ -95,6 +100,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           </section>
           <section className="panel stack detail-card" id="closure" style={{ marginTop: 12 }}>
             <h2>Assignment and closure</h2>
+            {audit.length > 0 && <div className="banner bad">{audit.join(" · ")}</div>}
             <p>{complaint.assignedName ?? "Unassigned"}</p>
             {complaint.assignReason && <p className="muted">{complaint.assignReason}</p>}
             {complaint.escalatedTo && <p>Escalated to {complaint.escalatedTo.name} ({complaint.escalatedTo.role})</p>}
@@ -114,7 +120,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
             </ul>
           </section>
           <div id="portal-proof">
-            {isPortalTicket(complaint.portal) && <PortalProof complaintId={complaint.id} missing={missingProof} canUpload={user.caps.note || user.caps.close || user.caps.book} />}
+            <PortalProof complaintId={complaint.id} missing={missingProof} canUpload={user.caps.note || user.caps.close || user.caps.book} ticketNo={complaint.ticketNo} place={[complaint.areaName, complaint.districtName].filter(Boolean).join(", ")} />
           </div>
           <section className="panel" style={{ marginTop: 12 }}>
             <h2>Photo, JCR, and video proof</h2>

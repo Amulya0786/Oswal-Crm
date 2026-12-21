@@ -75,6 +75,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         {typeof sp.advanced === "string" && <input type="hidden" name="advanced" value="1" />}
         <input type="hidden" name="dateOn" value={filters.dateOn ?? "book"} />
         {filters.serialPending === "1" && <input type="hidden" name="serialPending" value="1" />}
+        {filters.audit === "1" && <input type="hidden" name="audit" value="1" />}
         <div className="filter-bar">
           <label className="stack">{t("Search")}<input name="q" aria-label={t("Search")} defaultValue={filters.q ?? ""} autoFocus={sp.advanced === "1"} placeholder="Ticket, name, phone, serial" /></label>
           <label className="stack">{t("Status")}<select name="status" aria-label={t("Status")} defaultValue={filters.status ?? ""}><option value="">{t("Any status")}</option>{STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -86,6 +87,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         </div>
         <nav className="view-tabs" aria-label="Quick filters">
           <Link className={filters.serialPending === "1" ? "active" : ""} href="/complaints?serialPending=1">Missing Serial</Link>
+          <Link className={filters.audit === "1" ? "active" : ""} href="/complaints?audit=1">Fraud / Quality Audit</Link>
         </nav>
         <details className="filter-more" open={sp.advanced === "1" || Boolean(filters.hold || filters.callType || filters.categoryId || filters.productId || filters.natureId || filters.source || filters.engineerId || filters.stateId || filters.districtId || filters.priority || filters.nameReview || filters.archived)}>
           <summary>More filters</summary>

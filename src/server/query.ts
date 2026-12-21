@@ -9,6 +9,33 @@ import { assessPortalPenalty, type PortalRule } from "@/lib/portal-penalty";
 import { assessSla } from "@/lib/sla";
 import { displayPhone } from "@/lib/mask";
 import { forget, remember } from "./memory-cache";
+import { fraudFlagged } from "@/lib/fraud-guard";
+
+async function auditFlags(ids: string[]) {
+  const flagged = new Set<string>();
+  if (!ids.length) return flagged;
+  const rows = await prisma.complaint.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, assignedAt: true, closedAt: true, gpsFar: true, closeDistanceKm: true, serialNorm: true },
+  });
+  const arrived = new Set((await prisma.visitCheck.findMany({ where: { complaintId: { in: ids }, kind: "ARRIVE" }, select: { complaintId: true } })).map((row) => row.complaintId));
+  const serials = [...new Set(rows.map((row) => row.serialNorm).filter((value): value is string => Boolean(value)))];
+  const counts = serials.length
+    ? await prisma.complaint.groupBy({ by: ["serialNorm"], where: { serialNorm: { in: serials } }, _count: { serialNorm: true } })
+    : [];
+  const serialCount = new Map(counts.map((row) => [row.serialNorm, row._count.serialNorm]));
+  for (const row of rows) {
+    if (fraudFlagged({
+      assignedAt: row.assignedAt,
+      closedAt: row.closedAt,
+      arrived: arrived.has(row.id),
+      gpsFar: row.gpsFar,
+      closeDistanceKm: row.closeDistanceKm,
+      serialCount: row.serialNorm ? serialCount.get(row.serialNorm) ?? 0 : 0,
+    })) flagged.add(row.id);
+  }
+  return flagged;
+}
 
 const SORTS = new Set(["bookDate", "ticketNo", "status", "priority", "customerName", "slaDueAt", "updatedAt"]);
 const COUNT_TTL_MS = 60_000;
@@ -121,6 +148,7 @@ export type ListRow = {
   serialNo: string | null;
   serialPending: boolean;
   schemeName: string | null;
+  auditFlag?: boolean;
 };
 
 function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Map<string, string>): ListRow {
@@ -168,6 +196,7 @@ function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Ma
     serialNo: row.serialNo,
     serialPending: Boolean(row.serialPending),
     schemeName: row.schemeName,
+    auditFlag: false,
   };
 }
 
@@ -221,8 +250,9 @@ export async function listComplaints(user: SessionUser, scope: string, filters: 
   ]);
   const names = new Map(companies.map((company) => [company.id, company.shortName]));
   const last = rows[rows.length - 1];
+  const flagged = await auditFlags(rows.map((row) => row.id));
   return {
-    rows: rows.map((row) => present(row, user, ctx, names)),
+    rows: rows.map((row) => ({ ...present(row, user, ctx, names), auditFlag: flagged.has(row.id) })),
     total,
     page: 1,
     pageSize,

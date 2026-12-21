@@ -31,7 +31,16 @@ export async function POST(req: Request, context: { params: Promise<{ slug: stri
     if (!user) return json({ error: "Sign in" }, 401);
     rejectTemporaryPassword(user);
     const { slug } = await context.params;
+    const idem = req.headers.get("idempotency-key");
+    if (idem) {
+      const saved = await prisma.appSetting.findUnique({ where: { key: `sync:${idem}` } });
+      if (saved) return json(JSON.parse(saved.value));
+    }
     const body = await readJson(req);
+    const remember = async (payload: unknown) => {
+      if (idem) await prisma.appSetting.upsert({ where: { key: `sync:${idem}` }, create: { key: `sync:${idem}`, value: JSON.stringify(payload) }, update: { value: JSON.stringify(payload) } });
+      return json(payload);
+    };
     if (slug[0] === "serial" && user.engineerId) {
       await prisma.complaint.updateMany({ where: { id: String(body.complaintId), engineerId: user.engineerId }, data: { serialNo: String(body.serial ?? "").slice(0, 40) } });
       return json({ ok: true });
@@ -40,7 +49,15 @@ export async function POST(req: Request, context: { params: Promise<{ slug: stri
       if (!user.engineerId) return json({ error: "Technician login required" }, 403);
       return json(await respondToOffer(user.engineerId, String(body.complaintId), body.decision === "reject" ? "reject" : "accept", body.reason ? String(body.reason) : null));
     }
-    if (slug[0] === "checkin") return json(await checkIn(user, String(body.complaintId), body.kind === "ARRIVE" ? "ARRIVE" : "START", body.lat, body.lng));
+    if (slug[0] === "checkin") return remember(await checkIn(user, String(body.complaintId), body.kind === "ARRIVE" ? "ARRIVE" : "START", body.lat, body.lng));
+    if (slug[0] === "note" || slug[0] === "jcr") {
+      const complaint = await prisma.complaint.findFirst({ where: { id: String(body.complaintId), ...(user.engineerId ? { engineerId: user.engineerId } : {}) } });
+      if (!complaint) return json({ error: "Visit not found" }, 404);
+      const message = String(body.note ?? body.jcr ?? "").slice(0, 500);
+      if (!message) return json({ error: "Add a note" }, 400);
+      await prisma.complaintEvent.create({ data: { complaintId: complaint.id, actorId: user.id, actorName: user.name, type: slug[0] === "jcr" ? "JCR" : "NOTE", message } });
+      return remember({ ok: true });
+    }
     if (slug[0] === "otp") return json(await issueCloseOtp(user, String(body.complaintId)));
     if (slug[0] === "close") return json(await fieldClose(user, String(body.complaintId), body));
     if (slug[0] === "hold") {

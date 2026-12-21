@@ -240,22 +240,28 @@ async function route(method: string, slug: string[], req: Request) {
   if (method === "GET" && head === "lookup") {
     const phone = normalizePhone(url.searchParams.get("phone"));
     const serial = url.searchParams.get("serial")?.trim() || null;
+    const saral = url.searchParams.get("saral")?.trim() || null;
     const companyId = url.searchParams.get("companyId") || (scope !== "all" ? scope : user.companyIds[0]);
     const or = [];
     if (phone.length >= 8) or.push({ phone });
     if (serial) or.push({ serialNo: serial });
+    if (saral) or.push({ saralId: saral }, { portalNo: saral });
     const rows = or.length
       ? await prisma.complaint.findMany({
           where: { OR: or },
           orderBy: { bookDate: "desc" },
           take: 12,
-          select: { id: true, ticketNo: true, status: true, bookDate: true, closedAt: true, cancelledAt: true, companyId: true, phone: true, serialNo: true, customerId: true, customerName: true },
+          select: { id: true, ticketNo: true, status: true, bookDate: true, closedAt: true, cancelledAt: true, companyId: true, phone: true, serialNo: true, customerId: true, customerName: true, saralId: true },
         })
       : [];
     const customers = phone.length >= 8
       ? await prisma.customer.findMany({ where: { phone, mergedIntoId: null }, take: 4, include: { state: true, district: true, area: true, company: true } })
       : [];
     const duplicates = classifyDuplicates(rows, { phone, serialNo: serial, companyId: companyId ?? "" });
+    if (saral && !duplicates.reason) {
+      const saralHit = rows.find((row) => row.saralId === saral);
+      if (saralHit) duplicates.reason = `Saral or portal id already used on ${saralHit.ticketNo}.`;
+    }
     const history = phone.length >= 10 ? await loadCustomerHistory(phone) : null;
     const serialNorm = serial ? normaliseSerial(serial) : "";
     const asset = serialNorm.length >= 3
@@ -538,7 +544,8 @@ async function route(method: string, slug: string[], req: Request) {
     if (taken) return json({ error: "That slot already has a photo" }, 409);
     const stored = `uploads/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "")}`;
     await saveObject(stored, Buffer.from(await file.arrayBuffer()), file.type || "image/jpeg");
-    const media = await prisma.fieldMedia.create({ data: { complaintId: complaint.id, kind: slot, path: stored, note: file.name } });
+    const note = String(form.get("note") ?? "").slice(0, 240) || file.name;
+    const media = await prisma.fieldMedia.create({ data: { complaintId: complaint.id, kind: slot, path: stored, note } });
     await prisma.auditLog.create({
       data: { userId: user.id, companyId: complaint.companyId, entity: "Complaint", entityId: complaint.id, action: "MEDIA", summary: `${complaint.ticketNo}: uploaded ${slot}` },
     });

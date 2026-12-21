@@ -38,6 +38,12 @@ export function classifyDuplicates(
     return stamp.getTime() >= recentCutoff;
   });
   const repeatProduct = Boolean(input.serialNo && matched.some((row) => row.serialNo === input.serialNo));
+  const recentCutoffLive = now.getTime() - 7 * 86400000;
+  const recentWeek = matched.filter((row) => {
+    if (active.has(row.status)) return false;
+    const stamp = row.closedAt ?? row.cancelledAt ?? row.bookDate;
+    return stamp.getTime() >= recentCutoffLive;
+  });
   let reason: string | null = null;
   if (open.length) {
     reason = `Open complaint ${open[0].ticketNo} already exists for this customer.`;
@@ -47,7 +53,7 @@ export function classifyDuplicates(
   if (repeatProduct) {
     reason = reason ? `${reason} This serial has failed before.` : "This serial number has an earlier complaint.";
   }
-  return { open, recent, repeatProduct, reason };
+  return { open, recent, recentWeek, repeatProduct, reason };
 }
 
 export type BookingRow = ExistingTicket & {
