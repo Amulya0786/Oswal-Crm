@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getScope } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { BookForm } from "@/components/book-form";
+import { ensureOfficialStates } from "@/server/pincode";
 
 export const metadata = { title: "Book complaint" };
 
@@ -11,6 +12,7 @@ export default async function BookPage() {
   if (!user.caps.book) redirect("/complaints");
   const companyIds = user.role === "ADMIN" ? undefined : user.companyIds;
   const companyFilter = companyIds ? { companyId: { in: companyIds } } : {};
+  await ensureOfficialStates();
   const [companies, categories, states, districts, products, brands, issues] = await Promise.all([
     prisma.company.findMany({ where: user.role === "ADMIN" ? { active: true } : { id: { in: user.companyIds } }, orderBy: { code: "asc" } }),
     prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, companyCode: true } }),

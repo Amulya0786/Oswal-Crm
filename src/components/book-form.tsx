@@ -9,7 +9,6 @@ import { SERIAL_UNAVAILABLE_REASONS } from "@/lib/quality";
 import { formatDay } from "@/lib/time";
 
 type Option = { id: string; name: string; stateId?: string; districtId?: string; companyId?: string; categoryId?: string | null; code?: string; companyCode?: string; type?: string; shortName?: string; accent?: string; legalName?: string };
-type Pin = { code: string; districtId: string; areaId: string | null };
 type Suggestion = { engineerId: string; name: string; score: number; reason: string; openCount: number };
 
 export function BookForm({ options, scope }: { options: Record<string, any>; scope: string }) {
@@ -48,6 +47,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [brandId, setBrandId] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
   const [autoFilled, setAutoFilled] = useState(false);
+  const [pinHint, setPinHint] = useState("");
   const [history, setHistory] = useState<null | {
     customerId: string;
     name: string;
@@ -55,20 +55,14 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     complaints: { ticketNo: string; status: string; bookDate: string; technician: string | null; problem: string | null; resolution: string | null; spares: string[]; repeatOfTicket: string | null }[];
   }>(null);
 
-  const districts = (options.districts as Option[]).filter((row) => !stateId || row.stateId === stateId);
+  const [extraPlaces, setExtraPlaces] = useState<Option[]>([]);
+  const districts = [...(options.districts as Option[]), ...extraPlaces.filter((row) => row.stateId)].filter((row) => !stateId || row.stateId === stateId);
+  const states = [...(options.states as Option[]), ...extraPlaces.filter((row) => !row.stateId)];
   const areas = (options.areas as Option[]).filter((row) => !districtId || row.districtId === districtId);
   const categories = (options.categories ?? []) as Option[];
   const products = (options.products as Option[]).filter((row) => !categoryId || row.categoryId === categoryId);
   const brands = (options.brands as Option[]).filter((row) => row.companyId === companyId);
 
-  useEffect(() => {
-    const pin = (options.pincodes as Pin[]).find((row) => row.code === pincode);
-    if (!pin) return;
-    const district = (options.districts as Option[]).find((row) => row.id === pin.districtId);
-    if (district?.stateId) setStateId(district.stateId);
-    setDistrictId(pin.districtId);
-    if (pin.areaId) setAreaId(pin.areaId);
-  }, [pincode, options.pincodes, options.districts]);
 
   useEffect(() => {
     if (phone.replace(/\D/g, "").length < 10 && serial.length < 3) return;
@@ -277,13 +271,28 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         )}
         <div className="book-grid book-grid-follow">
           <label className="field span-12"><span className="field-label">Address</span><input name="address" defaultValue={customer?.address ?? ""} key={`${customer?.id ?? "new"}-address`} /></label>
+          <label className="field span-4"><span className="field-label">Pincode</span><input name="pincode" aria-label="Pincode" inputMode="numeric" maxLength={6} value={pincode} onChange={async (event) => {
+            const value = event.target.value.replace(/\D/g, "").slice(0, 6);
+            setPincode(value);
+            if (/^[1-9]\d{5}$/.test(value)) {
+              const response = await fetch(`/api/desk/pincode?code=${value}`);
+              const hit = await response.json();
+              if (response.ok) {
+                setExtraPlaces((current) => [...current.filter((row) => row.id !== hit.stateId && row.id !== hit.districtId), { id: hit.stateId, name: hit.state }, { id: hit.districtId, name: hit.district, stateId: hit.stateId }]);
+                setStateId(hit.stateId);
+                setDistrictId(hit.districtId);
+                if (hit.taluka) setAreaQuery(hit.offices?.[0] || hit.taluka);
+                setPinHint(`${hit.state} · ${hit.district}${hit.taluka ? ` · ${hit.taluka}` : ""}`);
+              } else setPinHint(hit.error ?? "Pincode not found");
+            } else setPinHint("");
+          }} />{pinHint && <span className="muted">{pinHint}</span>}</label>
           <label className="field span-4"><span className="field-label">State</span><select aria-label="State" value={stateId} onChange={(event) => { setStateId(event.target.value); setDistrictId(""); setTehsilId(""); }}>
             <option value="">State</option>
-            {(options.states as Option[]).map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
+            {states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
           </select></label>
           <label className="field span-4"><span className="field-label">District <span className="req">*</span></span><select value={districtId} onChange={(event) => { const id = event.target.value; setDistrictId(id); const row = districts.find((item) => item.id === id); if (row?.stateId) setStateId(row.stateId); }}>
             <option value="">District</option>
-            {districts.filter((district) => !stateId || district.stateId === stateId).map((district) => <option key={district.id} value={district.id}>{district.name}, {(options.states as Option[]).find((state) => state.id === district.stateId)?.name}</option>)}
+            {districts.filter((district) => !stateId || district.stateId === stateId).map((district) => <option key={district.id} value={district.id}>{district.name}, {states.find((state) => state.id === district.stateId)?.name}</option>)}
           </select></label>
         </div>
       </section>
@@ -325,16 +334,6 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         <div className="book-grid">
           <label className="field span-4"><span className="field-label">Company</span><select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Alternate mobile</span><input name="altPhone" inputMode="numeric" maxLength={10} /></label>
-          <label className="field span-4"><span className="field-label">Pincode</span><input name="pincode" aria-label="Pincode" inputMode="numeric" maxLength={6} value={pincode} onChange={async (event) => {
-            const value = event.target.value.replace(/\D/g, "").slice(0, 6);
-            setPincode(value);
-            if (/^[1-9]\d{5}$/.test(value)) {
-              const response = await fetch(`/api/desk/geo?kind=pin&q=${value}`);
-              const body = await response.json();
-              const hit = body.rows?.[0];
-              if (hit) { setDistrictId(hit.districtId); setStateId(hit.stateId); if (hit.areaId) { setAreaId(hit.areaId); setAreaQuery(hit.area); } if (hit.tehsilId) setTehsilId(hit.tehsilId); }
-            }
-          }} /></label>
           <label className="field span-4"><span className="field-label">Village / block</span><input name="village" value={areaQuery} onChange={async (event) => {
             const value = event.target.value;
             setAreaQuery(value);

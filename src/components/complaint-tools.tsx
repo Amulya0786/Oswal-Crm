@@ -7,6 +7,7 @@ import { labelOf, CALL_TYPES, STATUSES, statusClass } from "@/lib/labels";
 import { portalLabel } from "@/lib/portal";
 import { NameReviewChip } from "@/components/name-review";
 import { formatDay } from "@/lib/time";
+import { ClickToCall } from "@/components/click-to-call";
 
 type Engineer = { id: string; name: string };
 type Named = { id: string; name: string };
@@ -145,6 +146,7 @@ export function ComplaintTable({
                 <td className="col-portal" data-label="Portal" title={row.portalNo ?? ""}><span className="ellipsis">{portalLabel(row.portal)}{row.portalNo ? ` · ${row.portalNo}` : ""}</span></td>
                 <td className="col-age num" data-label="SLA / Penalty">{row.penaltyRupees ? <span className="pill penalty">{row.ageDays}d · ₹{row.penaltyRupees}</span> : row.slaBreached ? <span className="pill bad">{row.ageDays}d · overdue</span> : row.slaRisk ? <span className="pill warn">{row.ageDays}d · due soon</span> : <span className="pill good">{row.ageDays}d</span>}</td>
                 <td className="col-action" data-label="Action">
+                  <ClickToCall phone={row.phone} complaintId={row.id} />
                   <details>
                     <summary>Update</summary>
                     <div className="stack">

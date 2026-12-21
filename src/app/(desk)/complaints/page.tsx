@@ -10,6 +10,7 @@ import { ExportFiltered } from "@/components/export-filtered";
 import { formatNumber } from "@/lib/time";
 import { ImportBanner } from "@/components/import-banner";
 import { loadDeskOverview } from "@/server/desk-overview";
+import { ensureOfficialStates } from "@/server/pincode";
 import { cookies } from "next/headers";
 import { phrase } from "@/lib/desk-copy";
 
@@ -24,6 +25,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
     const named = await prisma.state.findFirst({ where: { name: { equals: sp.state, mode: "insensitive" } }, select: { id: true } });
     if (named) filters.stateId = named.id;
   }
+  await ensureOfficialStates();
   const [data, overview, states, districts, engineers, problems, solutions, categories, products, issues, views] = await Promise.all([
     listComplaints(user, scope, filters),
     loadDeskOverview(user, scope),

@@ -8,6 +8,7 @@ const PUBLIC_PREFIXES = [
   "/api/auth/totp",
   "/totp",
   "/api/public",
+  "/api/webhooks",
   "/api/v1",
   "/api/health",
   "/api/client-error",

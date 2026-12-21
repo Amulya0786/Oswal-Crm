@@ -29,7 +29,7 @@ export default function SettingsPage() {
   if (data.error) return <div className="banner bad">{data.error}</div>;
   return (
     <div>
-      <div className="page-head"><div><h1>Settings</h1></div></div>
+      <div className="page-head"><div><h1>Settings</h1><p><a href="/settings/integrations">Open Integrations</a></p></div></div>
       <div className="chips">
         {([["desk", "Desk"], ["whatsapp", "WhatsApp"], ["proof", "Proof"]] as const).map(([id, label]) => (
           <button key={id} type="button" className={`chip ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>{label}</button>

@@ -15,8 +15,6 @@ import { showToast } from "@/components/toast";
 const DOTS = ["#f0ad4e", "#5bc0de", "#5cb85c", "#d9534f", "#9b59b6", "#3498db", "#e67e22", "#1abc9c"];
 
 const MASTERS = [
-  ["states", "States"],
-  ["districts", "City / District"],
   ["products", "Products"],
   ["brands", "Brands"],
   ["categories", "Categories"],
@@ -325,7 +323,8 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
           {user.caps.settings && (
             <>
               <p className="side-section">CONFIGURATION</p>
-              <Link href="/settings" className={`side-link ${path.startsWith("/settings") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Settings size={16} /><span>Settings</span></Link>
+              <Link href="/settings" className={`side-link ${path === "/settings" ? "active" : ""}`} onClick={() => setNavOpen(false)}><Settings size={16} /><span>Settings</span></Link>
+              <Link href="/settings/integrations" className={`side-link ${path.startsWith("/settings/integrations") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Settings size={16} /><span>Integrations</span></Link>
             </>
           )}
           <p className="sl-version">Version : 2.1</p>

@@ -75,7 +75,21 @@ export default function MasterDetailPage() {
                     <option value="">—</option>
                     {(data.options[field.optionsKey] ?? []).map((option: { value: string; label: string }) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
-                ) : <input name={field.key} defaultValue={editing.raw?.[field.key] ?? ""} required={field.required} />}
+                ) : <input name={field.key} defaultValue={editing.raw?.[field.key] ?? ""} required={field.required} onBlur={async (event) => {
+                  if (field.key !== "pincode" && field.key !== "pincodes") return;
+                  const code = event.target.value.replace(/\D/g, "").slice(0, 6);
+                  if (!/^[1-9]\d{5}$/.test(code)) return;
+                  const response = await fetch(`/api/desk/pincode?code=${code}`);
+                  const hit = await response.json();
+                  if (!response.ok) return;
+                  const form = event.currentTarget.form;
+                  const state = form?.elements.namedItem("stateId") as HTMLSelectElement | null;
+                  const district = form?.elements.namedItem("districtId") as HTMLSelectElement | null;
+                  if (state && ![...state.options].some((option) => option.value === hit.stateId)) state.add(new Option(hit.state, hit.stateId));
+                  if (district && ![...district.options].some((option) => option.value === hit.districtId)) district.add(new Option(hit.district, hit.districtId));
+                  if (state) state.value = hit.stateId;
+                  if (district) district.value = hit.districtId;
+                }} />}
               </label>
             ))}
           </div>

@@ -16,6 +16,7 @@ import { ageDays, formatDay, formatWhen } from "@/lib/time";
 import { coverStatus } from "@/lib/history";
 import { VoiceBox } from "@/components/voice-box";
 import { NameReviewChip } from "@/components/name-review";
+import { ClickToCall } from "@/components/click-to-call";
 
 export const metadata = { title: "Complaint" };
 
@@ -70,6 +71,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           <section className="panel detail-card">
             <h2>Customer &amp; Site</h2>
             <p><b>{complaint.customerId ? <Link href={`/customers/${complaint.customerId}`}>{complaint.customerName}</Link> : complaint.customerName}</b> <NameReviewChip name={complaint.customerName} /><br />{complaint.phone}<br />{complaint.address}</p>
+            <ClickToCall phone={complaint.phone} complaintId={complaint.id} />
             <p>{complaint.areaName} · {complaint.districtName} · {complaint.stateName} · {complaint.pincode}</p>
           </section>
           <section className="panel detail-card" style={{ marginTop: 12 }}>
@@ -104,6 +106,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
         <div>
           <section className="panel">
             <h2>Activity timeline</h2>
+            <p className="muted">Calls, recordings, and WhatsApp messages appear here with the other ticket events.</p>
             <ul className="timeline">
               {complaint.timeline.map((item, index) => (
                 <li key={`${item.at}-${index}`}><b>{item.type}</b> · {formatWhen(item.at)}<div>{item.message}</div>{item.actorName && <div className="muted">{item.actorName}</div>}</li>

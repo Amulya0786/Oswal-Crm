@@ -8,6 +8,7 @@ import { loadReconciliation } from "@/server/portal-monitor";
 import { ReconcileActions } from "@/components/reconcile-actions";
 import { runReport } from "@/server/reports";
 import { filtersFromRecord } from "@/server/scope";
+import { ensureOfficialStates } from "@/server/pincode";
 
 export const metadata = { title: "Portal Penalty & SLA Monitor" };
 
@@ -19,6 +20,7 @@ export default async function PenaltyPage({ searchParams }: { searchParams: Prom
   const stateId = typeof sp.stateId === "string" ? sp.stateId : "";
   const tab = typeof sp.tab === "string" ? sp.tab : "penalty";
   const detailSlug = portal === "HAREDA" ? "hareda" : portal === "MEDA" ? "meda" : "msedcl";
+  await ensureOfficialStates();
   const [data, states, mismatches, details] = await Promise.all([
     loadPenaltyMonitor(user, scope, { portal: portal || undefined, stateId: stateId || undefined }),
     prisma.state.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
