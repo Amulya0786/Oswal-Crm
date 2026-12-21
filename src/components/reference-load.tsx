@@ -14,16 +14,6 @@ export function ReferenceLoad() {
       }}>
         <button className="btn">Load reference data</button>
       </form>
-      <form className="stack" onSubmit={async (event) => {
-        event.preventDefault();
-        const csv = String(new FormData(event.currentTarget).get("csv") ?? "");
-        const response = await fetch("/api/desk/pincodes-csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv }) });
-        const body = await response.json();
-        setMessage(response.ok ? `Pincodes added ${body.created}` : (body.error ?? "Could not import"));
-      }}>
-        <textarea name="csv" rows={4} placeholder="Pincode, district, state" />
-        <button className="btn line">Import pincodes</button>
-      </form>
       {message && <p>{message}</p>}
     </section>
   );
