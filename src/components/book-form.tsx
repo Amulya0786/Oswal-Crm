@@ -11,7 +11,6 @@ import { ageDays, formatDay } from "@/lib/time";
 import { labelOf, STATUSES, statusClass } from "@/lib/labels";
 import {
   BOOK_CALL_TYPES,
-  canAssignOnDesk,
   canUseWhatsApp,
   hpFromProductName,
   isOtherIssue,
@@ -55,7 +54,6 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const lookupRef = useRef<HTMLInputElement | null>(null);
   const companies: Option[] = options.companies;
   const role = String(options.role ?? "");
-  const canAssign = canAssignOnDesk(role);
   const whatsappOk = canUseWhatsApp(role);
   const [companyId, setCompanyId] = useState(scope !== "all" ? scope : companies[0]?.id);
   const [stateId, setStateId] = useState("");
@@ -102,7 +100,6 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [ticketNo, setTicketNo] = useState("");
-  const [engineerId, setEngineerId] = useState("");
   const [msedclConsumerNo, setMsedclConsumerNo] = useState("");
   const [msedclSubdivision, setMsedclSubdivision] = useState("");
   const [msedclVideoNoted, setMsedclVideoNoted] = useState(false);
@@ -118,7 +115,6 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const categories: Option[] = options.categories ?? [];
   const products = (options.products as Option[]).filter((row) => !categoryId || row.categoryId === categoryId);
   const brands = (options.brands as Option[]).filter((row) => row.companyId === companyId);
-  const engineers: Option[] = options.engineers ?? [];
   const issues = issuesForCallType((options.issues as Option[]) ?? [], callType);
   const selectedIssue = issues.find((row) => row.id === natureId) ?? ((options.issues as Option[]) ?? []).find((row) => row.id === natureId);
   const selectedProduct = (options.products as Option[]).find((row) => row.id === productId);
@@ -351,8 +347,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         brandId: brandId || null,
         purchaseDate: purchaseDate || null,
         source: "CALL",
-        engineerId: canAssign ? engineerId || null : null,
-        assignMode: canAssign && engineerId ? "manual" : "none",
+        engineerId: null,
+        assignMode: "none",
         acknowledgeDuplicate: ack,
         duplicateOverrideReason: overrideReason,
         serialUnavailable,
@@ -548,7 +544,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
             </div>
           </section>
           <section className="book-card">
-            <header className="book-card-head"><span>3</span><div><h2>{canAssign ? "Issue, Remarks & Assignment" : "Issue & Remarks"}</h2><p>Type, fault, then remarks.</p></div></header>
+            <header className="book-card-head"><span>3</span><div><h2>Issue &amp; Remarks</h2><p>Type, fault, then remarks.</p></div></header>
             <div className="book-stack">
               <div>
                 <span className="field-label">Complaint type *</span>
@@ -563,14 +559,6 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
                 </select>
               </label>
               <div className="fault-chips">{issues.slice(0, 6).map((issue) => <button type="button" key={issue.id} className={`chip ${natureId === issue.id ? "on" : ""}`} onClick={() => setNatureId(issue.id)}>{issue.name}</button>)}</div>
-              {canAssign && (
-                <label className="field"><span className="field-label">Assign engineer / service centre</span>
-                  <select aria-label="Assign engineer or service centre" value={engineerId} onChange={(event) => setEngineerId(event.target.value)}>
-                    <option value="">Leave Unassigned</option>
-                    {engineers.map((engineer) => <option key={engineer.id} value={engineer.id}>{engineer.name}</option>)}
-                  </select>
-                </label>
-              )}
               <label className="field"><span className="field-label">Remarks{remarksNeeded ? " *" : ""}</span><textarea aria-label="Remarks" rows={4} value={remarks} onChange={(event) => setRemarks(event.target.value)} required={remarksNeeded} /></label>
             </div>
           </section>

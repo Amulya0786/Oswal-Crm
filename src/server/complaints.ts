@@ -19,7 +19,7 @@ import { inferPortal, isPortalTicket, normalizePortal } from "@/lib/portal";
 import { becameReassigned } from "@/lib/reassign";
 import type { SessionUser } from "@/lib/types";
 import { parseTicketNo } from "@/lib/ticket";
-import { canAssignOnDesk, isOtherIssue, serialRequiredFor, tidyCode } from "@/lib/book-hygiene";
+import { isOtherIssue, serialRequiredFor, tidyCode } from "@/lib/book-hygiene";
 import { issueTrackToken } from "@/lib/report-key";
 import { publicOrigin } from "@/lib/origin";
 
@@ -236,8 +236,11 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     });
   }
 
-  const assignMode = user?.role === "CALL_CENTRE" || (deskBook && !canAssignOnDesk(user?.role)) ? "none" : (input.assignMode ?? "none");
-  let engineerId = user?.role === "CALL_CENTRE" ? null : clean(input.engineerId);
+  if (deskBook && (clean(input.engineerId) || input.assignMode === "manual" || input.assignMode === "suggest")) {
+    throw new HttpError(403, "Book Complaint leaves every ticket Unassigned. Assign from the complaints list or ticket detail.");
+  }
+  const assignMode = deskBook || user?.role === "CALL_CENTRE" ? "none" : (input.assignMode ?? "none");
+  let engineerId = deskBook || user?.role === "CALL_CENTRE" ? null : clean(input.engineerId);
   let assignReason: string | null = null;
   if (assignMode === "none") engineerId = null;
   if (assignMode === "suggest" && !engineerId) {

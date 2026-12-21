@@ -3,7 +3,6 @@ import { getScope } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { BookForm } from "@/components/book-form";
 import { ensureOfficialStates } from "@/server/pincode";
-import { canAssignOnDesk } from "@/lib/book-hygiene";
 
 export const metadata = { title: "Book complaint" };
 
@@ -14,7 +13,7 @@ export default async function BookPage() {
   const companyIds = user.role === "ADMIN" ? undefined : user.companyIds;
   const companyFilter = companyIds ? { companyId: { in: companyIds } } : {};
   await ensureOfficialStates();
-  const [companies, categories, states, districts, products, brands, issues, engineers] = await Promise.all([
+  const [companies, categories, states, districts, products, brands, issues] = await Promise.all([
     prisma.company.findMany({ where: user.role === "ADMIN" ? { active: true } : { id: { in: user.companyIds } }, orderBy: { code: "asc" } }),
     prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, companyCode: true } }),
     prisma.state.findMany({ orderBy: { name: "asc" } }),
@@ -26,9 +25,6 @@ export default async function BookPage() {
     }),
     prisma.brand.findMany({ where: { ...companyFilter, ...(user.role === "OEM_PARTNER" ? { id: { in: user.brandIds.length ? user.brandIds : ["none"] } } : {}) }, orderBy: { name: "asc" } }),
     prisma.complaintIssue.findMany({ orderBy: { name: "asc" } }),
-    canAssignOnDesk(user.role)
-      ? prisma.engineer.findMany({ where: { active: true, ...companyFilter }, orderBy: { name: "asc" }, select: { id: true, name: true, companyId: true } })
-      : Promise.resolve([]),
   ]);
   return (
     <div>
@@ -55,7 +51,7 @@ export default async function BookPage() {
             headLabel: product.pumpHead?.label ?? "",
             warrantyMonths: product.warrantyMonths,
           })),
-          engineers,
+          engineers: [],
           brands,
           issues,
           role: user.role,
