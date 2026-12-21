@@ -13,7 +13,7 @@ export function parseIntakeMessage(text: string): IntakeParse {
   const serialNo = text.match(/\b(?:serial|sr\.?\s*no\.?|pump\s*no\.?)[:\s-]*([A-Z0-9-]{4,})/i)?.[1] ?? "";
   const portalNo = text.match(/\b(?:portal|ticket|complaint|request)\s*(?:no\.?|number|id)?[:\s-]*([A-Z0-9/-]{4,})/i)?.[1] ?? "";
   const saralId = text.match(/\b(?:saral|beneficiary)\s*(?:id|no\.?)?[:\s-]*([A-Z0-9/-]{3,})/i)?.[1] ?? "";
-  const named = text.match(/\b(?:name|customer|farmer)[:\s-]+([A-Za-z][A-Za-z .]{2,40})/i)?.[1]?.trim() ?? "";
+  const named = text.match(/\b(?:name|customer|farmer)[:\s-]+([A-Za-z][A-Za-z ]{2,40}?)(?=\s+(?:mobile|phone|pincode|serial|portal|saral)\b|$)/i)?.[1]?.trim() ?? "";
   return { phone, customerName: named, pincode, serialNo, portalNo, saralId };
 }
 

@@ -9,7 +9,7 @@ describe("intake parser", () => {
     expect(parsed.pincode).toBe("132001");
     expect(parsed.serialNo).toBe("OSW12345");
     expect(parsed.portalNo).toBe("MSEDCL-7788");
-    expect(parsed.customerName).toContain("Sample Customer");
+    expect(parsed.customerName).toBe("Sample Customer");
   });
 
   it("classifies a universal lookup value", () => {
