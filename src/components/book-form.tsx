@@ -212,7 +212,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         </section>
       )}
       <section className="book-card">
-        <header className="book-card-head"><span>1</span><div><h2>Customer and location</h2><p>Who called, and where the product is installed.</p></div></header>
+        <header className="book-card-head"><span>1</span><div><h2>Customer &amp; Site Details</h2><p>Who called, and where the product is installed.</p></div></header>
         <div className="book-grid">
           <label className="field span-4"><span className="field-label">Mobile <span className="req">*</span></span><input name="phone" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} required /></label>
           <label className="field span-4"><span className="field-label">Alternate mobile</span><input name="altPhone" inputMode="numeric" maxLength={10} /></label>
@@ -298,7 +298,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         </div>
       </section>
       <section className="book-card">
-        <header className="book-card-head"><span>2</span><div><h2>Product and government portal</h2><p>Product, portal, Saral, and the portal ticket number.</p></div></header>
+        <header className="book-card-head"><span>2</span><div><h2>Product &amp; Serial Information</h2><p>Product, serial, portal, Saral, and the portal ticket number.</p></div></header>
         <div className="book-grid">
           <label className="field span-4"><span className="field-label">Company</span><select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.shortName}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Category</span><select value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
@@ -323,7 +323,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         </div>
       </section>
       <section className="book-card">
-        <header className="book-card-head"><span>3</span><div><h2>Complaint and issue</h2><p>Call type, nature of complaint, and remarks.</p></div></header>
+        <header className="book-card-head"><span>3</span><div><h2>Complaint Details &amp; Assignment</h2><p>Call type, nature of complaint, and remarks.</p></div></header>
         <div className="book-grid">
           <label className="field span-4"><span className="field-label">Call type <span className="req">*</span></span><select value={callType} onChange={(event) => setCallType(event.target.value)}>{CALL_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}</select></label>
           <label className="field span-4"><span className="field-label">Nature of complaint <span className="req">*</span></span><select name="natureId" defaultValue=""><option value="">Nature of complaint</option>{(options.issues as Option[]).map((issue) => <option key={issue.id} value={issue.id}>{issue.name}</option>)}</select></label>
@@ -341,8 +341,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         {error && <div className="banner bad">{error}</div>}
       </section>
       <div className="book-actions">
-        <button type="button" className="btn line" onClick={() => window.location.reload()}>Reset</button>
-        <button className="btn" disabled={pending}>{pending ? "Booking…" : "Submit"}</button>
+        <button type="button" className="btn line" onClick={() => window.location.reload()}>Cancel</button>
+        <button className="btn" disabled={pending}>{pending ? "Booking…" : "Save"}</button>
       </div>
     </form>
   );

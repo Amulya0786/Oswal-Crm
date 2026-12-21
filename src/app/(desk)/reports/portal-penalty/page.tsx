@@ -30,9 +30,10 @@ export default async function PenaltyPage({ searchParams }: { searchParams: Prom
         </div>
         <a className="btn export-btn" download="portal-penalty.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>Export Data</a>
       </div>
-      <div className="sl-tiles" style={{ marginBottom: 12 }}>
-        <div className="sl-tile"><span className="sl-tile-copy"><em>Total ₹ exposure</em><b>₹{data.exposure}</b><small>Open portal tickets</small></span></div>
-        <div className="sl-tile"><span className="sl-tile-copy"><em>Tickets on this list</em><b>{data.items.length}</b><small>Open, assigned, or pending</small></span></div>
+      <div className="summary-strip">
+        <div className="kpi-card red"><em>Total ₹ Penalty Exposure</em><b>₹{data.exposure}</b><small>Open portal tickets</small></div>
+        <div className="kpi-card"><em>Tickets on this list</em><b>{data.items.length}</b><small>Open, assigned, or pending</small></div>
+        <div className="kpi-card amber"><em>Overdue</em><b>{data.items.filter((row) => row.penalty?.overdue).length}</b><small>Past SLA</small></div>
       </div>
       <form className="filters sl-filter-card">
         <label className="stack">Portal
@@ -63,7 +64,7 @@ export default async function PenaltyPage({ searchParams }: { searchParams: Prom
                 <td className="num">{row.penalty?.ageDays ?? "—"}</td>
                 <td className="num">{row.penalty ? `${row.penalty.remainingDays}d` : "—"}</td>
                 <td>{row.penalty?.badges.join(" · ") || "On track"}</td>
-                <td className="num">₹{row.penalty?.penaltyRupees ?? 0}</td>
+                <td className={`num ${(row.penalty?.penaltyRupees ?? 0) > 0 ? "heat-red" : ""}`}>₹{row.penalty?.penaltyRupees ?? 0}</td>
               </tr>
             ))}
           </tbody>

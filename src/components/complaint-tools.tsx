@@ -91,7 +91,7 @@ export function ComplaintTable({
         <button type="button" className="btn line" onClick={() => setDense((value) => { const next = !value; window.localStorage.setItem("oswal-density", next ? "compact" : "comfortable"); return next; })}>{dense ? "Comfortable rows" : "Compact rows"}</button>
       </div>
       <div className={`table-wrap ${dense ? "table-dense" : ""}`}>
-        <table>
+        <table className="complaint-grid">
           <colgroup>
             <col className="col-check" />
             <col className="col-ticket" />
@@ -141,9 +141,9 @@ export function ComplaintTable({
                 <td className="col-call" data-label="Call type">{labelOf(CALL_TYPES, row.callType)}</td>
                 <td className="col-product" data-label="Product" title={row.productDetails ?? ""}><span className="ellipsis">{row.productDetails}</span></td>
                 <td className="col-assigned" data-label="Assigned" title={row.assignedName || "Unassigned"}><span className="ellipsis">{row.assignedName || "Unassigned"}</span></td>
-                <td className="col-status" data-label="Status"><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span>{row.penaltyBadges?.length ? <div className="muted">{row.penaltyBadges.join(" · ")}</div> : null}</td>
+                <td className="col-status" data-label="Status"><span className={statusClass(row.status)}>{labelOf(STATUSES, row.status)}</span></td>
                 <td className="col-portal" data-label="Portal" title={row.portalNo ?? ""}><span className="ellipsis">{portalLabel(row.portal)}{row.portalNo ? ` · ${row.portalNo}` : ""}</span></td>
-                <td className="col-age num" data-label="Age">{row.ageDays}d</td>
+                <td className="col-age num" data-label="SLA / Penalty">{row.penaltyRupees ? <span className="pill penalty">{row.ageDays}d · ₹{row.penaltyRupees}</span> : row.slaBreached ? <span className="pill bad">{row.ageDays}d · overdue</span> : row.slaRisk ? <span className="pill warn">{row.ageDays}d · due soon</span> : <span className="pill good">{row.ageDays}d</span>}</td>
                 <td className="col-action" data-label="Action">
                   <details>
                     <summary>Update</summary>

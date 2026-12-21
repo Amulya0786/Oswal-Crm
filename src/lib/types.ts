@@ -97,6 +97,9 @@ export type ComplaintFilters = {
   channel?: string;
   includeTest?: string;
   nameReview?: string;
+  penalty?: string;
+  video?: string;
+  insuranceOld?: string;
   page?: number;
   pageSize?: number;
   cursor?: string;

@@ -8,13 +8,19 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   async function onSubmit(formData: FormData) {
     setPending(true);
     setError("");
     const response = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: formData.get("email"), password: formData.get("password"), totp: formData.get("totp") }),
+      body: JSON.stringify({
+        email: formData.get("email"),
+        password: formData.get("password"),
+        totp: formData.get("totp"),
+        remember: formData.get("remember") === "on",
+      }),
     });
     setPending(false);
     const body = await response.json();
@@ -39,41 +45,42 @@ export default function LoginPage() {
     window.location.href = next;
   }
   return (
-    <div className="sl-login">
-      <div className="sl-login-art" aria-hidden="true">
-        <span className="sl-hex sl-hex-blue" />
-        <span className="sl-hex sl-hex-peach" />
-        <span className="sl-hex-mark">OS</span>
-      </div>
-      <section className="sl-login-card">
-        <div className="sl-login-brand">
-          <img src="/brand/pumps-logo.png" alt="Oswal Pumps" />
-        </div>
-        <form action={onSubmit} className="sl-login-form">
-          <h1>Sign in to your account !</h1>
-          <p>Please enter your user name and password to log in.</p>
-          <label>Type
-            <select name="type" defaultValue="Staff" aria-label="Type">
-              <option>Staff</option>
-            </select>
+    <div className="login-split">
+      <section className="login-brand">
+        <img src="/brand/pumps-logo.png" alt="Oswal Pumps" width={148} height={48} />
+        <p>Oswal Pumps Ltd</p>
+        <h1>Every complaint tracked. Every penalty guarded.</h1>
+        <ul>
+          <li>Live SLA &amp; Penalty Guard</li>
+          <li>Portal Reconciliation</li>
+          <li>Unified State &amp; Brand Analytics</li>
+        </ul>
+        <span className="online-badge">System Online · IST</span>
+      </section>
+      <section className="login-panel">
+        <form action={onSubmit} className="login-card">
+          <h2>Sign in</h2>
+          <p>Use your user name or email, and your password.</p>
+          <label>User Name / Email
+            <input name="email" type="text" autoComplete="username" placeholder="User Name or Email" required defaultValue={showDemo ? "admin@oswal.test" : ""} />
           </label>
-          <label>User Name <span className="req">*</span>
-            <input name="email" type="text" autoComplete="username" placeholder="User Name" required defaultValue={showDemo ? "admin@oswal.test" : ""} />
+          <label>Password
+            <span className="password-row">
+              <input name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Password" required />
+              <button type="button" className="btn line" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Hide" : "Show"}</button>
+            </span>
           </label>
-          <label>Password <span className="req">*</span>
-            <input name="password" type="password" autoComplete="current-password" placeholder="Password" required />
-          </label>
+          <label className="remember"><input name="remember" type="checkbox" defaultChecked /> Remember this device</label>
           {needsCode && (
             <label>Authenticator code
               <input name="totp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
             </label>
           )}
           {error && <div className="banner bad">{error}</div>}
-          <button className="sl-login-btn" disabled={pending}>{pending ? "Signing in…" : "Login"}</button>
-          <a href="/forgot">Forgot password</a>
+          <button className="btn" disabled={pending}>{pending ? "Signing in…" : "Sign In"}</button>
+          <p><a href="/forgot">Forgot password</a></p>
         </form>
       </section>
-      <p className="sl-login-copy">© Oswal Pumps Ltd. All rights reserved.</p>
     </div>
   );
 }

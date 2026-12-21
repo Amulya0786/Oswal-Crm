@@ -79,7 +79,7 @@ export default function MasterDetailPage() {
               </label>
             ))}
           </div>
-          <div className="filter-actions">
+          <div className="book-actions">
             <button type="button" className="btn line" onClick={() => setEditing(null)}>Cancel</button>
             <button className="btn">Save</button>
           </div>

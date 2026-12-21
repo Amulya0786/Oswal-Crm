@@ -116,6 +116,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [menus, setMenus] = useState<Record<string, boolean>>({ Masters: false, Complaint: true, Reports: false, Security: false });
   const [hits, setHits] = useState<{ complaints: { id: string; ticketNo: string; customerName: string; status: string }[]; customers: { id: string; name: string; phone: string }[]; engineers: { id: string; name: string }[] }>({ complaints: [], customers: [], engineers: [] });
+  const [today, setToday] = useState("");
   const current = user.companies.find((company) => company.id === scope);
   const logo = current?.code === "SOLAR" ? "SOLAR" : "PUMPS";
 
@@ -157,14 +158,18 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   }, []);
 
   useEffect(() => {
-    if (!open || q.trim().length < 2) return;
+    if (q.trim().length < 2) return;
     const handle = setTimeout(async () => {
       const response = await fetch(`/api/desk/search?q=${encodeURIComponent(q)}`);
       if (response.ok) setHits(await response.json());
       else showToast("Search failed");
     }, 160);
     return () => clearTimeout(handle);
-  }, [q, open]);
+  }, [q]);
+
+  useEffect(() => {
+    setToday(new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }));
+  }, []);
 
   useEffect(() => {
     setPendingRefresh(false);
@@ -240,10 +245,22 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
             window.localStorage.setItem("oswal-sidebar", next ? "collapsed" : "open");
           }}><PanelLeft size={18} /></button>
           <Link href="/" className="sl-header-logo" aria-label="Oswal"><BrandLogo company={logo} /></Link>
-          <div className="sl-welcome">
-            <span className="sl-home" aria-hidden="true">⌂</span>
-            <span><small>Welcome</small><b>{user.name}</b></span>
-          </div>
+          <input
+            className="global-search"
+            aria-label="Global search"
+            placeholder="Search ticket, phone, serial, or customer  ⌘K"
+            value={q}
+            onChange={(event) => { setQ(event.target.value); setOpen(true); }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && hits.complaints[0]) {
+                event.preventDefault();
+                window.location.href = `/complaints/${hits.complaints[0].ticketNo}`;
+              }
+            }}
+          />
+          {user.caps.book && <Link className="btn" href="/complaints/book">+ Book Complaint</Link>}
+          <span className="ist-badge">{today ? `${today} IST` : "IST"}</span>
           <div className="switcher" aria-label="Company">
             {user.companies.map((company) => (
               <button key={company.id} className={scope === company.id ? "active" : ""} onClick={() => choose(company.id)}>
@@ -252,21 +269,9 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
             ))}
             {user.caps.allCompanies && <button className={scope === "all" ? "active" : ""} onClick={() => choose("all")}>All</button>}
           </div>
-          <div className="sl-counters">
-            <Link className="btn counter-btn" href="/counters/state">State Ticket Counter</Link>
-            <Link className="btn counter-btn" href="/counters/brand">Brand Ticket Counter</Link>
-          </div>
-          <button className="search-btn" aria-label="Search" onClick={() => setOpen(true)}><Search size={16} /> {DESK_LABEL[lang].Search ?? "Search"}</button>
-          <button type="button" className="icon-btn" aria-label="Language" onClick={() => {
-            const next = lang === "hi" ? "en" : "hi";
-            setLang(next);
-            window.localStorage.setItem("oswal-lang", next);
-            document.cookie = `oswal_lang=${next}; path=/; max-age=31536000`;
-            document.documentElement.lang = next;
-          }}>{lang === "hi" ? "EN" : "हिंदी"}</button>
-          <span className="live-dot" title="Live" />
+          {(user.role === "ADMIN" || user.role === "STATE_HEAD") && <AlertBell />}
           <details className="user-menu sl-user">
-            <summary aria-label="Account">{user.name.slice(0, 1).toUpperCase()}</summary>
+            <summary className="profile-chip" aria-label="Account">{user.name}</summary>
             <div className="user-pop">
               <div style={{ padding: 8 }}>{user.name}<div className="muted">{ROLE_LABEL[user.role]}</div>{user.email}</div>
               <div className="switcher" aria-label="Company">
@@ -300,7 +305,9 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
       </header>
       <div className="workspace">
         <aside className="sidebar">
+          <p className="side-section">OVERVIEW</p>
           <Link href="/" className={`side-link ${path === "/" ? "active" : ""}`}><LayoutDashboard size={16} /><span>Dashboard</span></Link>
+          <p className="side-section">SERVICE DESK</p>
           {user.caps.masterView && (
             <div className="sl-nav">
               <button type="button" className={`side-link sl-parent ${path.startsWith("/masters") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Masters: !current.Masters }))}>
@@ -335,6 +342,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
           </div>
           {user.caps.report && (
             <div className="sl-nav">
+              <p className="side-section">GOVT &amp; LEGAL</p>
               <button type="button" className={`side-link sl-parent ${path.startsWith("/reports") || path.startsWith("/counters") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Reports: !current.Reports }))}>
                 <BarChart3 size={16} /><span>Reports</span><i>{menus.Reports ? "‹" : "›"}</i>
               </button>
@@ -346,6 +354,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
             </div>
           )}
           <div className="sl-nav">
+            <p className="side-section">CONFIGURATION</p>
             <button type="button" className={`side-link sl-parent ${path.startsWith("/security") || path.startsWith("/settings") ? "active" : ""}`} onClick={() => setMenus((current) => ({ ...current, Security: !current.Security }))}>
               <Shield size={16} /><span>Security</span><i>{menus.Security ? "‹" : "›"}</i>
             </button>
@@ -373,8 +382,11 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
       </div>
       {open && (
         <div className="palette" onClick={() => setOpen(false)}>
-          <form onClick={(event) => event.stopPropagation()}>
-            <input autoFocus aria-label="Search" placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
+          <form onClick={(event) => event.stopPropagation()} onSubmit={(event) => {
+            event.preventDefault();
+            if (hits.complaints[0]) window.location.href = `/complaints/${hits.complaints[0].ticketNo}`;
+          }}>
+            <input autoFocus aria-label="Search" placeholder="Search ticket, phone, serial, or customer" value={q} onChange={(event) => setQ(event.target.value)} />
             <div>
               {hits.complaints.map((row) => <Link className="hit" key={row.id} href={`/complaints/${row.ticketNo}`} onClick={() => setOpen(false)}><b className="mono">{row.ticketNo}</b> · {row.customerName} · {row.status}</Link>)}
               {hits.customers.map((row) => <Link className="hit" key={row.id} href={`/customers/${row.id}`} onClick={() => setOpen(false)}>{row.name} · {row.phone}</Link>)}

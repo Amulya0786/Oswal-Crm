@@ -55,9 +55,8 @@ export function statusClass(status: string) {
     case "OPEN":
       return "stamp info";
     case "ASSIGNED":
-      return "stamp copper";
     case "REASSIGNED":
-      return "stamp violet";
+      return "stamp info";
     case "PENDING":
     case "PENDING_CLOSURE":
       return "stamp amber";

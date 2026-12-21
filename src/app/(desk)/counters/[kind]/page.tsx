@@ -42,6 +42,11 @@ export default async function CounterPage({ params }: { params: Promise<{ kind: 
         <h1>{title}</h1>
         <a className="btn export-btn" download={`${kind}-ticket-counter.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>Export Data</a>
       </div>
+      <div className="summary-strip">
+        <div className="kpi-card"><em>Total Pending</em><b>{totals.totalPending}</b><small>All rows</small></div>
+        <div className="kpi-card red"><em>&gt;30 Days</em><b>{totals.b30}</b><small>Ageing</small></div>
+        <div className="kpi-card"><em>Closed Today</em><b>{totals.closedToday}</b><small>Current day</small></div>
+      </div>
       <div className="table-wrap">
         <table>
           <thead>
@@ -66,7 +71,7 @@ export default async function CounterPage({ params }: { params: Promise<{ kind: 
                 <td className="num"><Link href={href(kind, row, { ageing: "0-7" })}>{n(row.b07)}</Link></td>
                 <td className="num"><Link href={href(kind, row, { ageing: "8-15" })}>{n(row.b815)}</Link></td>
                 <td className="num"><Link href={href(kind, row, { ageing: "16-30" })}>{n(row.b1630)}</Link></td>
-                <td className="num"><Link href={href(kind, row, { ageing: "30+" })}>{n(row.b30)}</Link></td>
+                <td className={`num ${n(row.b30) > 0 ? "heat-red" : ""}`}><Link href={href(kind, row, { ageing: "30+" })}>{n(row.b30)}</Link></td>
                 <td className="num"><Link href={href(kind, row, { booked: "today", statusGroup: "active" })}>{n(row.pendingToday)}</Link></td>
                 <td className="num"><Link href={href(kind, row, { closed: "today" })}>{n(row.closedToday)}</Link></td>
                 <td className="num"><Link href={href(kind, row, { happy: "today" })}>{n(row.happyToday)}</Link></td>

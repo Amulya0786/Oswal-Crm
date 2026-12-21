@@ -219,6 +219,15 @@ export function filterSql(filters: ComplaintFilters, ctx: RiskContext, alias?: s
   if (filters.repeat === "1") parts.push(Prisma.sql`${col(alias, "repeatFlag")} = true`);
   if (filters.serialPending === "1") parts.push(Prisma.sql`${col(alias, "serialNorm")} IS NULL`);
   if (filters.nameReview === "1") parts.push(nameReviewSql(col(alias, "customerName")));
+  if (filters.penalty === "1") {
+    parts.push(Prisma.sql`${col(alias, "portal")} IS NOT NULL AND ${col(alias, "portal")} <> 'NONE' AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -2)}`);
+  }
+  if (filters.video === "pending") {
+    parts.push(Prisma.sql`${col(alias, "portal")} = 'MSEDCL' AND ${status} IN (${Prisma.join(ACTIVE)}) AND (${col(alias, "msedclVideoUrl")} IS NULL OR ${col(alias, "msedclVideoUrl")} = '') AND NOT EXISTS (SELECT 1 FROM "FieldMedia" m WHERE m."complaintId" = ${col(alias, "id")} AND UPPER(m.kind) IN ('SITE_VIDEO', 'VIDEO'))`);
+  }
+  if (filters.insuranceOld === "1") {
+    parts.push(Prisma.sql`${col(alias, "callType")} = 'INSURANCE' AND ${status} IN (${Prisma.join(ACTIVE)}) AND ${book} < ${midnightShift(now, -30)}`);
+  }
   if (filters.channel) parts.push(Prisma.sql`${col(alias, "channel")} = ${filters.channel}`);
   if (filters.includeTest === "1") {
     /* scopeSql already excludes test rows; this flag is handled by the caller */
@@ -272,6 +281,9 @@ export function filtersFromRecord(input: Record<string, string | string[] | unde
     channel: one("channel"),
     includeTest: one("includeTest"),
     nameReview: one("nameReview"),
+    penalty: one("penalty"),
+    video: one("video"),
+    insuranceOld: one("insuranceOld"),
     sort: one("sort"),
     dir: one("dir"),
     page: num("page"),

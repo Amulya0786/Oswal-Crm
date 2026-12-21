@@ -106,6 +106,7 @@ export type ListRow = {
   portal: string | null;
   portalNo: string | null;
   penaltyBadges: string[];
+  penaltyRupees: number;
   ageDays: number;
   slaBreached: boolean;
   slaRisk: boolean;
@@ -152,6 +153,7 @@ function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Ma
     portal: row.portal,
     portalNo: row.portalNo,
     penaltyBadges: assessPortalPenalty({ portal: row.portal, stateName: row.stateName, status: row.status, bookDate: new Date(row.bookDate), now: ctx.now, rules: ctx.portalRules ?? [] })?.badges ?? [],
+    penaltyRupees: assessPortalPenalty({ portal: row.portal, stateName: row.stateName, status: row.status, bookDate: new Date(row.bookDate), now: ctx.now, rules: ctx.portalRules ?? [] })?.penaltyRupees ?? 0,
     ageDays: ageDays(new Date(row.bookDate), end),
     slaBreached: signal.breached,
     slaRisk: signal.risk,
