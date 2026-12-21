@@ -5,8 +5,8 @@ import { useState } from "react";
 export function AutoBalance() {
   const [preview, setPreview] = useState<{ ticketNo: string; engineer: string; district: string }[] | null>(null);
   return (
-    <section className="panel">
-      <button type="button" className="btn" onClick={async () => {
+    <section className="auto-balance-bar">
+      <button type="button" className="btn line" onClick={async () => {
         const response = await fetch("/api/desk/auto-balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview: true }) });
         const body = await response.json();
         setPreview(body.preview ?? []);

@@ -10,7 +10,7 @@ const ACTIVE = Prisma.sql`'OPEN','ASSIGNED','REASSIGNED','PENDING','PENDING_CLOS
 export async function loadDeskOverview(user: SessionUser, scope: string) {
   const where = deskScopeSql(user, scope, "c");
   const now = new Date();
-  const [penalty, videoRows, insuranceRows, openRows, statusRows] = await Promise.all([
+  const [penalty, videoRows, insuranceRows, openRows, statusRows, staleRows, todayRows] = await Promise.all([
     loadPenaltyMonitor(user, scope, {}),
     prisma.$queryRaw<{ n: number }[]>`
       SELECT COUNT(*)::int AS n
@@ -46,6 +46,24 @@ export async function loadDeskOverview(user: SessionUser, scope: string) {
       WHERE ${where}
       GROUP BY c.status
     `,
+    prisma.$queryRaw<{ n: number }[]>`
+      SELECT COUNT(*)::int AS n
+      FROM "Complaint" c
+      WHERE ${where}
+        AND c.status IN (${ACTIVE})
+        AND c."updatedAt" < ${new Date(now.getTime() - 5 * 86400000)}
+    `,
+    prisma.$queryRaw<{ n: number }[]>`
+      SELECT COUNT(*)::int AS n
+      FROM "Complaint" c
+      WHERE ${where}
+        AND (
+          (c.portal IN ('MSEDCL','HAREDA','MEDA','PM_KUSUM') AND c.status IN (${ACTIVE}) AND c."bookDate" < ${midnightShift(now, -6)})
+          OR (c.status IN ('CLOSED','HAPPY_CALLING') AND c.portal IN ('MSEDCL','HAREDA','MEDA') AND (c."portalStatus" IS NULL OR c."portalStatus" NOT ILIKE '%close%'))
+          OR (c."callType" = 'INSURANCE' AND c.status IN (${ACTIVE}) AND c."bookDate" < ${midnightShift(now, -30)})
+          OR (c.status = 'OPEN' AND c."happyStatus" = 'REOPENED')
+        )
+    `,
   ]);
   const risk = penalty.items.filter((row) => row.penalty && (row.penalty.penaltyRunning || row.penalty.overdue || row.penalty.approaching));
   return {
@@ -62,6 +80,8 @@ export async function loadDeskOverview(user: SessionUser, scope: string) {
     cancelled: statusRows.find((row) => row.status === "CANCELLED")?.n ?? 0,
     pendingClosure: statusRows.find((row) => row.status === "PENDING_CLOSURE")?.n ?? 0,
     closedUnverified: statusRows.find((row) => row.status === "CLOSED_UNVERIFIED")?.n ?? 0,
+    stale: staleRows[0]?.n ?? 0,
+    today: todayRows[0]?.n ?? 0,
     archived: statusRows.reduce((sum, row) => sum + row.archived, 0),
     reassigned: statusRows.reduce((sum, row) => sum + row.reassigned, 0),
     queue: risk.slice(0, 8),

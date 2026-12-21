@@ -36,11 +36,12 @@ export function ImageGrid({ complaintId, files, canUpload }: { complaintId: stri
   }
 
   return (
-    <section className="panel" style={{ marginTop: 12 }}>
+    <section className="media-grid">
       <div className="page-head">
-        <h2>Photos</h2>
+        <h3>Photos</h3>
         {filled.length > 0 && <a className="btn line" href={`/api/desk/media-pack/${complaintId}`}>Download all</a>}
       </div>
+      {!filled.length && <p className="muted">No site photos, signature, or JCR uploaded yet.</p>}
       <div className="cards">
         {IMAGE_SLOTS.map((slot) => {
           const file = files[slot.id];

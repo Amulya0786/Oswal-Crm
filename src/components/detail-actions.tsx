@@ -6,7 +6,7 @@ import { showToast } from "@/components/toast";
 import { compressImage } from "@/lib/compress-image";
 import { PORTALS } from "@/lib/portal";
 
-export function DetailActions({ complaint, engineers, problems, solutions, checks, can, canApprove, portalTicket }: {
+export function DetailActions({ complaint, engineers, problems, solutions, checks, can, canApprove, portalTicket, hideAttach = false }: {
   complaint: { id: string; status: string; portal: string | null; portalNo: string | null; portalStatus: string | null };
   engineers: { id: string; name: string }[];
   problems: { id: string; name: string }[];
@@ -15,6 +15,7 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
   can: { assign: boolean; hold: boolean; close: boolean; happy: boolean; cancel: boolean; note: boolean; reopen: boolean };
   canApprove?: boolean;
   portalTicket?: boolean;
+  hideAttach?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -34,18 +35,22 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
   return (
     <div className="stack detail-actions">
       <div className="action-bar">
-        {can.assign && <button type="button" className="btn line" onClick={() => setPanel("assign")}>Assign</button>}
-        {can.hold && <button type="button" className="btn line" onClick={() => setPanel("hold")}>Hold</button>}
-        {can.close && <button type="button" className="btn line" onClick={() => setPanel("close")}>Close</button>}
-        {can.happy && <button type="button" className="btn line" onClick={() => setPanel("happy")}>Happy calling</button>}
-        {can.cancel && <button type="button" className="btn line" onClick={() => setPanel("cancel")}>Cancel</button>}
-        {can.reopen && <button type="button" className="btn line" onClick={() => send({ action: "reopen" })}>Reopen</button>}
-        {can.note && <button type="button" className="btn line" onClick={() => setPanel("note")}>Note</button>}
-        <button type="button" className="btn line" onClick={() => setPanel("portal")}>Portal</button>
-        {canApprove && complaint.status === "PENDING_CLOSURE" && <button type="button" className="btn" onClick={() => setPanel("approve")}>Approve closure</button>}
-        {canApprove && complaint.status === "PENDING_CLOSURE" && <button type="button" className="btn line" onClick={() => setPanel("reject")}>Reject closure</button>}
+        {can.assign && <button type="button" className="btn line" onClick={() => setPanel("assign")}>{complaint.status === "OPEN" ? "Assign" : "Assign / Reassign"}</button>}
+        <details className="update-status">
+          <summary className="btn line">Update Status</summary>
+          <div className="row-more-menu">
+            {can.hold && <button type="button" onClick={() => setPanel("hold")}>Hold</button>}
+            {can.close && <button type="button" onClick={() => setPanel("close")}>Close</button>}
+            {can.happy && <button type="button" onClick={() => setPanel("happy")}>Happy calling</button>}
+            {can.cancel && <button type="button" onClick={() => setPanel("cancel")}>Cancel</button>}
+            {can.reopen && <button type="button" onClick={() => send({ action: "reopen" })}>Reopen</button>}
+            <button type="button" onClick={() => setPanel("portal")}>Portal</button>
+            {canApprove && complaint.status === "PENDING_CLOSURE" && <button type="button" onClick={() => setPanel("approve")}>Approve closure</button>}
+            {canApprove && complaint.status === "PENDING_CLOSURE" && <button type="button" onClick={() => setPanel("reject")}>Reject closure</button>}
+          </div>
+        </details>
       </div>
-      {portalTicket && <p className="muted">This is a portal ticket. Closing from the desk sends it for manager approval. The technician must close it with a photo, GPS within 100 m, and the farmer OTP.</p>}
+      {portalTicket && !hideAttach && <p className="muted">This is a portal ticket. Closing from the desk sends it for manager approval. The technician must close it with a photo, GPS within 100 m, and the farmer OTP.</p>}
       {error && <div className="banner bad">{error}</div>}
       {panel === "assign" && (
         <form className="filters" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); send({ action: "assign", engineerId: data.get("engineerId") }); }}>
@@ -116,7 +121,7 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
           <button className="btn">Add note</button>
         </form>
       )}
-      <form className="filters" onSubmit={async (event) => {
+      {!hideAttach && <form className="filters" onSubmit={async (event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         const file = data.get("file");
@@ -128,7 +133,7 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
       }}>
         <input type="file" name="file" required />
         <button className="btn line">Attach</button>
-      </form>
+      </form>}
     </div>
   );
 }

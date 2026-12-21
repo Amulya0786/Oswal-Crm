@@ -4,7 +4,7 @@ import { getScope } from "@/server/auth";
 import { getComplaint } from "@/server/complaints";
 import { prisma } from "@/server/db";
 import { DetailActions } from "@/components/detail-actions";
-import { labelOf, CALL_TYPES, STATUSES, PRIORITIES, statusClass } from "@/lib/labels";
+import { labelOf, CALL_TYPES, STATUSES, statusClass } from "@/lib/labels";
 import { isPortalTicket, portalLabel } from "@/lib/portal";
 import { assessPortalPenalty } from "@/lib/portal-penalty";
 import { missingPortalProof, portalMismatch } from "@/lib/portal-reconcile";
@@ -12,14 +12,29 @@ import { loadPortalRules } from "@/server/portal-monitor";
 import { PortalProof } from "@/components/portal-proof";
 import { placeImageSlots } from "@/lib/image-slots";
 import { ImageGrid } from "@/components/image-grid";
-import { ageDays, formatDay, formatWhen } from "@/lib/time";
+import { ageDays, formatWhen } from "@/lib/time";
 import { coverStatus } from "@/lib/history";
 import { VoiceBox } from "@/components/voice-box";
 import { NameReviewChip } from "@/components/name-review";
 import { ClickToCall } from "@/components/click-to-call";
 import { fraudReasons } from "@/lib/fraud-guard";
+import { FollowUpNote } from "@/components/follow-up-note";
+import { HappyVerifyCard } from "@/components/happy-verify-card";
+import { Customer360Modal } from "@/components/customer-360-modal";
+import { BlockerEditor } from "@/components/blocker-editor";
 
 export const metadata = { title: "Complaint" };
+
+function timelineKind(type: string) {
+  const key = type.toUpperCase();
+  if (key.includes("CREATE") || key === "BOOKED") return { icon: "●", label: "Booked" };
+  if (key.includes("ASSIGN")) return { icon: "➜", label: "Assigned" };
+  if (key === "NOTE") return { icon: "✎", label: "Follow-up Note" };
+  if (key.includes("VISIT") || key === "ARRIVE") return { icon: "⌖", label: "Site Visit" };
+  if (key.includes("MEDIA") || key.includes("PHOTO") || key.includes("VIDEO")) return { icon: "▣", label: "Media Uploaded" };
+  if (key.includes("HAPPY")) return { icon: "☎", label: "Happy Calling" };
+  return { icon: "◆", label: "Status Changed" };
+}
 
 export default async function ComplaintDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   const { user, scope } = await getScope();
@@ -46,85 +61,66 @@ export default async function ComplaintDetail({ params, searchParams }: { params
     const videoAt = missingProof.indexOf("site video");
     if (videoAt >= 0) missingProof.splice(videoAt, 1);
   }
+  const slaPill = penalty?.penaltyRupees
+    ? `₹${penalty.penaltyRupees} penalty`
+    : penalty?.overdue
+      ? "SLA overdue"
+      : penalty
+        ? `${penalty.remainingDays}d SLA left`
+        : complaint.slaBreached
+          ? "SLA breached"
+          : "Within SLA";
   return (
-    <div>
+    <div className="ticket-workspace">
       {sp.new && <div className="banner">Booked. Comp. No is {complaint.ticketNo}.</div>}
-      <div className="page-head">
-        <div>
-          <p className="kicker">{complaint.company.legalName}</p>
+      <header className="ticket-sticky">
+        <div className="ticket-sticky-id">
+          <Link href="/complaints">← Complaints</Link>
           <h1 className="mono">{complaint.ticketNo}</h1>
-          <p>
-            <span className={statusClass(complaint.status)}>{labelOf(STATUSES, complaint.status)}</span>
-            {audit.length > 0 && <span className="pill bad">Risk / Audit</span>}
-            {" "}<span className="pill info">{portalLabel(complaint.portal)}</span>
-            {" "}{labelOf(CALL_TYPES, complaint.callType)} · {labelOf(PRIORITIES, complaint.priority)} · {age} days
-            {complaint.slaBreached && " · SLA breached"}
-            {complaint.slaRisk && ` · At risk: ${complaint.slaRiskReason ?? ""}`}
-            {complaint.repeatOfTicket && ` · repeat of ${complaint.repeatOfTicket}`}
-            {complaint.repeatWindow ? ` · repeat failure within ${complaint.repeatWindow} days` : ""}
-          </p>
+          <span className={statusClass(complaint.status)}>{labelOf(STATUSES, complaint.status)}</span>
+          <span className="pill info">{portalLabel(complaint.portal)}</span>
+          <span className={`pill ${penalty?.penaltyRupees || complaint.slaBreached ? "penalty" : "good"}`}>{slaPill}</span>
         </div>
-        <div className="detail-actions-row">
-          <a className="btn line" href="#portal-proof">Upload Site Video</a>
-          <Link className="btn line" href={`/complaints/${complaint.ticketNo}/card`}>Generate JCR</Link>
-          <a className="btn" href="#closure">Mark Closed</a>
-          <Link className="btn line" href="/complaints">Back to list</Link>
+        <div className="ticket-sticky-actions">
+          <DetailActions hideAttach complaint={{ id: complaint.id, status: complaint.status, portal: complaint.portal, portalNo: complaint.portalNo, portalStatus: complaint.portalStatus }} engineers={engineers} problems={problems} solutions={solutions} checks={checks} can={user.caps} canApprove={["ADMIN", "STATE_HEAD", "AREA_MANAGER"].includes(user.role)} portalTicket={isPortalTicket(complaint.portal)} />
+          <ClickToCall phone={complaint.phone} complaintId={complaint.id} />
+          <Link className="btn line" href={`/complaints/${complaint.ticketNo}/card`}>Print / JCR</Link>
         </div>
-      </div>
-      <div className="detail-split">
-        <div>
+      </header>
+      {isPortalTicket(complaint.portal) && <p className="muted ticket-portal-note">This is a portal ticket. Closing from the desk sends it for manager approval. The technician must close it with a photo, GPS within 100 m, and the farmer OTP.</p>}
+      <div className="ticket-split">
+        <div className="ticket-main">
+          {(audit.length > 0 || mismatch) && (
+            <div className="banner bad">
+              {audit.length > 0 && <div>Fraud / Quality Audit · {audit.join(" · ")}</div>}
+              {mismatch && <div>Portal Sync Warning · The desk has closed this ticket and the portal has not.</div>}
+            </div>
+          )}
+          <FollowUpNote complaintId={complaint.id} canNote={user.caps.note} />
           <section className="panel detail-card">
-            <h2>Customer &amp; Site</h2>
-            <p><b>{complaint.customerId ? <Link href={`/customers/${complaint.customerId}`}>{complaint.customerName}</Link> : complaint.customerName}</b> <NameReviewChip name={complaint.customerName} /><br />{complaint.phone}<br />{complaint.address}</p>
-            <ClickToCall phone={complaint.phone} complaintId={complaint.id} />
-            <p>{complaint.areaName} · {complaint.districtName} · {complaint.stateName} · {complaint.pincode}</p>
+            <h2>Activity Timeline</h2>
+            <ol className="activity-timeline">
+              {complaint.timeline.map((item, index) => {
+                const kind = timelineKind(item.type);
+                return (
+                  <li key={`${item.at}-${index}`}>
+                    <span className="timeline-icon" aria-hidden>{kind.icon}</span>
+                    <div>
+                      <b>{kind.label}</b> · {formatWhen(item.at)} IST
+                      <div>{item.message}</div>
+                      {item.actorName && <div className="muted">{item.actorName}</div>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
-          <section className="panel detail-card" style={{ marginTop: 12 }}>
-            <h2>Product &amp; Warranty</h2>
-            <p>{complaint.natureText}<br />{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : complaint.productDetails}<br />Serial {complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.missingSerialReason ?? complaint.serialUnavailableReason ?? "not captured"})` : "—")} · Brand {complaint.brandName ?? "—"}</p>
-            {complaint.asset && <p className="muted">{coverStatus(complaint.asset).warranty} · {coverStatus(complaint.asset).amc}</p>}
-            {complaint.problemNote && <p>{complaint.problemNote}</p>}
-            {complaint.missingSerialReason && <p>Closed without a serial: {complaint.missingSerialReason}</p>}
-            <p>Booked {formatWhen(complaint.bookDate)} by {complaint.callBy}. Schedule {formatWhen(complaint.scheduleDate)}.</p>
-            <p>Source {complaint.source}. Final status {complaint.finalStatus ?? "—"}.</p>
-          </section>
-          <section className="panel detail-card" style={{ marginTop: 12 }}>
-            <h2>Govt Portal SLA Guard</h2>
-            <p>Portal {portalLabel(complaint.portal)} · Portal no {complaint.portalNo || complaint.msedclRequestNo || complaint.saralId || "—"} · Portal status {complaint.portalStatus || complaint.msedclStatus || "—"} · Internal status {labelOf(STATUSES, complaint.status)}</p>
-            <p>{age} days elapsed{penalty ? ` · ₹${penalty.penaltyRupees} penalty accrued · SLA ${penalty.remainingDays} days left` : ""}</p>
-            {penalty?.badges.length ? <p>{penalty.badges.map((badge) => <span className="pill penalty" key={badge}>{badge}</span>)}</p> : <p><span className="pill good">On track</span></p>}
-            {mismatch && <p className="banner">Portal Closure Pending / Mismatch. The desk has closed this ticket and the portal has not.</p>}
-            <p>Video {missingProof.includes("site video") ? "pending" : "on file"} · JCR {missingProof.includes("signed JCR") ? "pending" : "on file"}</p>
-            <p>Saral {complaint.saralId ?? "—"} · Scheme {complaint.schemeName ?? "—"} · Consumer {complaint.msedclConsumerNo ?? "—"}</p>
-            {complaint.status === "PENDING_CLOSURE" && <p>Waiting for closure approval. {complaint.holdReason}</p>}
-            {complaint.gpsSiteUnknown && <p>GPS was recorded. The site has no saved coordinates.</p>}
-          </section>
-          <section className="panel stack detail-card" id="closure" style={{ marginTop: 12 }}>
-            <h2>Assignment and closure</h2>
-            {audit.length > 0 && <div className="banner bad">{audit.join(" · ")}</div>}
-            <p>{complaint.assignedName ?? "Unassigned"}</p>
-            {complaint.assignReason && <p className="muted">{complaint.assignReason}</p>}
-            {complaint.escalatedTo && <p>Escalated to {complaint.escalatedTo.name} ({complaint.escalatedTo.role})</p>}
-            {complaint.actualProblem && <p>Problem: {complaint.actualProblem}<br />Solution: {complaint.actualSolution}</p>}
-            {complaint.happyRating && <p>Happy calling {complaint.happyRating}/5. {complaint.happyRemarks}</p>}
-            <DetailActions complaint={{ id: complaint.id, status: complaint.status, portal: complaint.portal, portalNo: complaint.portalNo, portalStatus: complaint.portalStatus }} engineers={engineers} problems={problems} solutions={solutions} checks={checks} can={user.caps} canApprove={["ADMIN", "STATE_HEAD", "AREA_MANAGER"].includes(user.role)} portalTicket={isPortalTicket(complaint.portal)} />
-          </section>
-        </div>
-        <div>
-          <section className="panel">
-            <h2>Activity timeline</h2>
-            <p className="muted">Calls, recordings, and WhatsApp messages appear here with the other ticket events.</p>
-            <ul className="timeline">
-              {complaint.timeline.map((item, index) => (
-                <li key={`${item.at}-${index}`}><b>{item.type}</b> · {formatWhen(item.at)}<div>{item.message}</div>{item.actorName && <div className="muted">{item.actorName}</div>}</li>
-              ))}
-            </ul>
-          </section>
-          <div id="portal-proof">
+          <section className="panel detail-card" id="portal-proof">
+            <h2>Site Proof &amp; Media Gallery</h2>
+            {!complaint.media.length && !complaint.attachments.length && !complaint.msedclVideoUrl && <p className="muted">No geo-stamped photos, running-pump video, signature, or Digital JCR uploaded yet.</p>}
+            {complaint.msedclVideoUrl && <p><a href={complaint.msedclVideoUrl}>Running-pump video</a></p>}
+            <p>Digital JCR · Video {missingProof.includes("site video") ? "pending" : "on file"} · JCR {missingProof.includes("signed JCR") ? "pending" : "on file"}</p>
             <PortalProof complaintId={complaint.id} missing={missingProof} canUpload={user.caps.note || user.caps.close || user.caps.book} ticketNo={complaint.ticketNo} place={[complaint.areaName, complaint.districtName].filter(Boolean).join(", ")} />
-          </div>
-          <section className="panel" style={{ marginTop: 12 }}>
-            <h2>Photo, JCR, and video proof</h2>
             <ImageGrid
               complaintId={complaint.id}
               canUpload={user.caps.note || user.caps.close || user.caps.book}
@@ -133,32 +129,71 @@ export default async function ComplaintDetail({ params, searchParams }: { params
                 ...complaint.attachments.map((file) => ({ id: file.id, kind: "FILE", name: file.fileName, source: "attachment" as const })),
               ])}
             />
+            <VoiceBox complaintId={complaint.id} />
           </section>
-          <VoiceBox complaintId={complaint.id} />
+          <HappyVerifyCard
+            complaintId={complaint.id}
+            status={complaint.status}
+            happyStatus={complaint.happyStatus}
+            happyAttempts={complaint.happyAttempts}
+            pumpRunning={complaint.happyPumpRunning}
+            visited={complaint.happyVisited}
+            extraMoney={complaint.happyExtraMoney}
+            satisfaction={complaint.happySatisfaction}
+            remarks={complaint.happyRemarks}
+            integrityReason={complaint.integrityReason}
+            canHappy={user.caps.happy}
+          />
         </div>
+        <aside className="ticket-side">
+          <section className="panel detail-card">
+            <h2>Customer &amp; Location</h2>
+            <dl className="info-rows">
+              <div><dt>Customer</dt><dd>{complaint.customerId ? <Link href={`/customers/${complaint.customerId}`}>{complaint.customerName}</Link> : complaint.customerName} <NameReviewChip name={complaint.customerName} /></dd></div>
+              <div><dt>Mobile</dt><dd><a href={`tel:${complaint.phone}`}>{complaint.phone}</a></dd></div>
+              {complaint.areaName && <div><dt>Village / Post Office</dt><dd>{complaint.areaName}</dd></div>}
+              {complaint.districtName && <div><dt>District</dt><dd>{complaint.districtName}</dd></div>}
+              {complaint.stateName && <div><dt>State</dt><dd>{complaint.stateName}</dd></div>}
+              {complaint.pincode && <div><dt>Pincode</dt><dd><span className="pill info">{complaint.pincode}</span></dd></div>}
+              {complaint.address && <div><dt>Address</dt><dd>{complaint.address}</dd></div>}
+            </dl>
+            <Customer360Modal customerId={complaint.customerId} tickets={complaint.relatedTickets} />
+          </section>
+          <section className="panel detail-card">
+            <h2>Product &amp; Govt Portal</h2>
+            <dl className="info-rows">
+              <div><dt>Brand</dt><dd>{complaint.brandName || "Oswal"}</dd></div>
+              {complaint.categoryName && <div><dt>Category</dt><dd>{complaint.categoryName}</dd></div>}
+              <div><dt>Model</dt><dd>{complaint.assetId ? <Link href={`/assets/${complaint.assetId}`}>{complaint.productDetails}</Link> : (complaint.productDetails || "—")}</dd></div>
+              {(complaint.capacityLabel || complaint.headLabel) && <div><dt>HP / Head</dt><dd>{[complaint.capacityLabel, complaint.headLabel].filter(Boolean).join(" · ")}</dd></div>}
+              <div><dt>Serial</dt><dd>{complaint.serialNo ?? (complaint.serialPending ? `Pending (${complaint.missingSerialReason ?? complaint.serialUnavailableReason ?? "not captured"})` : "—")}</dd></div>
+              {complaint.asset && <div><dt>Warranty</dt><dd>{coverStatus(complaint.asset).warranty}</dd></div>}
+              <div><dt>Portal</dt><dd>{portalLabel(complaint.portal)}</dd></div>
+              {(complaint.portalNo || complaint.msedclRequestNo) && <div><dt>Portal Ticket No.</dt><dd>{complaint.portalNo || complaint.msedclRequestNo}</dd></div>}
+              {complaint.saralId && <div><dt>Saral ID</dt><dd>{complaint.saralId}</dd></div>}
+              {complaint.msedclConsumerNo && <div><dt>MSEDCL Consumer No.</dt><dd>{complaint.msedclConsumerNo}</dd></div>}
+              {complaint.msedclSubdivision && <div><dt>Subdivision</dt><dd>{complaint.msedclSubdivision}</dd></div>}
+              {complaint.problemNote && <div><dt>Portal / claim notes</dt><dd>{complaint.problemNote}</dd></div>}
+              <div><dt>Portal Sync</dt><dd>{mismatch ? <span className="pill warn">Mismatch</span> : <span className="pill good">{complaint.portalStatus || complaint.msedclStatus || "In sync"}</span>}</dd></div>
+            </dl>
+          </section>
+          <section className="panel detail-card">
+            <h2>Assignment &amp; SLA</h2>
+            <dl className="info-rows">
+              <div><dt>Assigned</dt><dd>{complaint.assignedName ?? "Unassigned"}{user.caps.assign ? " · use Assign / Reassign above" : ""}</dd></div>
+              {complaint.assignReason && <div><dt>Reason</dt><dd>{complaint.assignReason}</dd></div>}
+              <div><dt>Pending Blocker</dt><dd><BlockerEditor complaintId={complaint.id} status={complaint.status} holdReason={complaint.holdReason} canHold={user.caps.hold} /></dd></div>
+              <div><dt>Complaint Type</dt><dd>{labelOf(CALL_TYPES, complaint.callType)}</dd></div>
+              <div><dt>Fault</dt><dd>{complaint.natureText || "—"}</dd></div>
+              <div><dt>SLA</dt><dd>{age} days elapsed{penalty ? ` · ${penalty.remainingDays} days left` : ""}</dd></div>
+              <div><dt>Penalty</dt><dd>{penalty ? `₹${penalty.penaltyRupees} accrued` : "No portal penalty"}</dd></div>
+            </dl>
+            {complaint.status === "PENDING_CLOSURE" && <p>Waiting for closure approval. {complaint.holdReason}</p>}
+            {complaint.gpsSiteUnknown && <p>GPS was recorded. The site has no saved coordinates.</p>}
+            {complaint.actualProblem && <p>Problem: {complaint.actualProblem}<br />Solution: {complaint.actualSolution}</p>}
+          </section>
+        </aside>
       </div>
-      <section className="panel" style={{ marginTop: 12 }}>
-        <div className="section-head">
-          <h2>Customer and asset history</h2>
-          <span className="row-actions">
-            {complaint.customerId && <Link className="btn line" href={`/customers/${complaint.customerId}`}>Customer 360</Link>}
-            {complaint.assetId && <Link className="btn line" href={`/assets/${complaint.assetId}`}>Asset history</Link>}
-          </span>
-        </div>
-        <ul className="timeline">
-          {complaint.relatedTickets.map((item) => (
-            <li key={item.id}>
-              <b><Link className="mono" href={`/complaints/${item.ticketNo}`}>{item.ticketNo}</Link></b>
-              {" "}· {formatDay(item.bookDate)} · <span className={statusClass(item.status)}>{labelOf(STATUSES, item.status)}</span>
-              {item.sameAsset ? " · this product" : " · other product"}
-              <div>{item.assignedName ?? "Unassigned"} · {item.actualProblem || item.natureText || "Problem not recorded"}</div>
-              {item.actualSolution && <div className="muted">Resolution: {item.actualSolution}</div>}
-              {!!item.spares.length && <div className="muted">Spares: {item.spares.join(", ")}</div>}
-              {item.events.slice(-3).map((event) => <div key={event.at + event.type} className="muted">{formatWhen(event.at)} · {event.message}</div>)}
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

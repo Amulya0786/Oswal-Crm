@@ -3,8 +3,19 @@
 import { useEffect, useState } from "react";
 import type { ListRow } from "@/server/query";
 
-export function SplitReview({ rows }: { rows: ListRow[] }) {
-  const [open, setOpen] = useState(false);
+export function SplitReview({
+  rows,
+  open: openProp,
+  onToggle,
+  hideToggle = false,
+}: {
+  rows: ListRow[];
+  open?: boolean;
+  onToggle?: () => void;
+  hideToggle?: boolean;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
   const [index, setIndex] = useState(0);
   const [detail, setDetail] = useState<{ timeline?: { type: string; message: string }[]; portalNo?: string | null } | null>(null);
   const current = rows[index];
@@ -27,9 +38,13 @@ export function SplitReview({ rows }: { rows: ListRow[] }) {
   }, [open, current]);
 
   if (!rows.length) return null;
+  function toggle() {
+    if (onToggle) onToggle();
+    else setInternalOpen((value) => !value);
+  }
   return (
-    <section className="panel">
-      <button type="button" className="btn line" onClick={() => setOpen((value) => !value)}>{open ? "Close split review" : "Split-Screen Review"}</button>
+    <div className={open ? "split-review-wrap open" : "split-review-wrap"}>
+      {!hideToggle && <button type="button" className={`split-toggle ${open ? "on" : ""}`} onClick={toggle}>{open ? "Close split" : "Split-Screen"}</button>}
       {open && current && (
         <div className="split-review">
           <div>
@@ -51,6 +66,6 @@ export function SplitReview({ rows }: { rows: ListRow[] }) {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }
