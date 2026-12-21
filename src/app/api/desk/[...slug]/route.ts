@@ -23,7 +23,8 @@ import { issueReportKey } from "@/lib/report-key";
 import { normalizePhone, displayPhone } from "@/lib/mask";
 import { normaliseSerial } from "@/lib/quality";
 import { passwordProblem } from "@/lib/password";
-import { ACTIVE_STATUSES } from "@/lib/labels";
+import { complaintIsClosed } from "@/lib/open-mobile";
+import { complaintsForMobile } from "@/server/open-mobile";
 
 async function actor() {
   const { user, scope } = await getScope();
@@ -299,8 +300,9 @@ async function route(method: string, slug: string[], req: Request) {
         };
       }
     }
-    const openComplaints = rows
-      .filter((row) => ACTIVE_STATUSES.includes(row.status as (typeof ACTIVE_STATUSES)[number]))
+    const mobileHits = phone.length >= 10 ? await complaintsForMobile(prisma, phone) : [];
+    const openComplaints = mobileHits
+      .filter((row) => !complaintIsClosed(row.status))
       .map((row) => ({
         id: row.id,
         ticketNo: row.ticketNo,
@@ -308,7 +310,6 @@ async function route(method: string, slug: string[], req: Request) {
         natureText: row.natureText,
         bookDate: row.bookDate,
         assignedName: row.assignedName,
-        customerName: row.customerName,
         phone: row.phone,
       }));
     const serialNorm = serial ? normaliseSerial(serial) : "";
@@ -439,7 +440,7 @@ async function route(method: string, slug: string[], req: Request) {
     });
     return json({ rows, nextCursor: rows.length === 50 ? rows[rows.length - 1].id : null });
   }
-  if (head === "complaints" && method === "POST" && !id) return json(await createComplaint(user, await readJson(req)));
+  if (head === "complaints" && method === "POST" && !id) return json(await createComplaint(user, await readJson(req)), 201);
   if (head === "complaints" && method === "POST" && id === "bulk") return json(await bulkUpdate(user, scope, await readJson(req)));
   if (head === "complaints" && id && method === "PATCH") return json(await updateComplaint(user, scope, id, await readJson(req)));
   if (head === "complaints" && id && method === "GET") {
@@ -727,6 +728,5 @@ async function route(method: string, slug: string[], req: Request) {
     return json({ ok: true });
   }
 
-  void ACTIVE_STATUSES;
   return json({ error: "Not found" }, 404);
 }

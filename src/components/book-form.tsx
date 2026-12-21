@@ -18,6 +18,7 @@ import {
   tidyCode,
   tidyMobileInput,
 } from "@/lib/book-hygiene";
+import { BOOKING_BLOCKED_MESSAGE, bookingUiGate, complaintIsClosed } from "@/lib/open-mobile";
 
 type Option = {
   id: string;
@@ -48,9 +49,17 @@ type OpenComplaint = {
 
 const CLAIM_DOCS = ["FIR copy", "Surveyor report", "Invoice / bill", "Site photos"] as const;
 
-export function BookForm({ options, scope }: { options: Record<string, any>; scope: string }) {
+type HistoryComplaint = { ticketNo: string; status: string; bookDate: string; technician: string | null; problem?: string | null; serialNo?: string | null; resolution?: string | null };
+type BookSeed = {
+  openComplaints?: OpenComplaint[];
+  warning?: { reason?: string } | null;
+  history?: { customerId: string; name: string; complaints: HistoryComplaint[] } | null;
+};
+
+export function BookForm({ options, scope, seed }: { options: Record<string, any>; scope: string; seed?: BookSeed }) {
   const router = useRouter();
   const mobileRef = useRef<HTMLInputElement | null>(null);
+  const bookingBlockedRef = useRef(false);
   const companies: Option[] = options.companies;
   const role = String(options.role ?? "");
   const whatsappOk = canUseWhatsApp(role);
@@ -80,7 +89,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [pinNote, setPinNote] = useState("");
   const [pinPlace, setPinPlace] = useState<PlaceHit | null>(null);
   const [suggestionsForDistrict, setSuggestionsForDistrict] = useState<string[]>([]);
-  const [warning, setWarning] = useState<any>(null);
+  const [warning, setWarning] = useState<any>(seed?.warning ?? null);
   const [ack, setAck] = useState(false);
   const [overrideReason, setOverrideReason] = useState("");
   const [serialUnavailable, setSerialUnavailable] = useState(false);
@@ -88,9 +97,9 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const [warranty, setWarranty] = useState("");
   const [hpLabel, setHpLabel] = useState("");
   const [headLabel, setHeadLabel] = useState("");
-  const [history, setHistory] = useState<null | { customerId: string; name: string; complaints: { ticketNo: string; status: string; bookDate: string; technician: string | null; problem?: string | null; serialNo?: string | null; resolution?: string | null }[] }>(null);
+  const [history, setHistory] = useState<null | { customerId: string; name: string; complaints: HistoryComplaint[] }>(seed?.history ?? null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [openComplaints, setOpenComplaints] = useState<OpenComplaint[]>([]);
+  const [openComplaints, setOpenComplaints] = useState<OpenComplaint[]>(seed?.openComplaints ?? []);
   const [followTicket, setFollowTicket] = useState("");
   const [followNote, setFollowNote] = useState("");
   const [followMessage, setFollowMessage] = useState("");
@@ -125,7 +134,10 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
   const sla = ruleFor(DEFAULT_PORTAL_RULES, portal, stateName);
   const slaDate = sla ? new Date(Date.now() + sla.slaDays * 86400000) : null;
   const recentCount = (history?.complaints ?? []).filter((row) => Date.now() - new Date(row.bookDate).getTime() <= 90 * 86400000).length;
-  const pastComplaints = (history?.complaints ?? []).filter((row) => !["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"].includes(row.status));
+  const pastComplaints = (history?.complaints ?? []).filter((row) => complaintIsClosed(row.status));
+  const liveOpen = mergeOpenComplaints(openComplaints, history?.complaints ?? []);
+  const gate = bookingUiGate(liveOpen.length, warning?.reason);
+  bookingBlockedRef.current = gate.blocked;
   const lastPast = pastComplaints[0];
   const offices = pinPlace?.offices ?? [];
   const portalRequired = Boolean(portal);
@@ -148,7 +160,8 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     && (!serialNeeded || Boolean(serial.trim()) || serialUnavailable)
     && (!remarksNeeded || Boolean(remarks.trim()))
     && (!portalRequired || Boolean(portalNo.trim() || saralId.trim()))
-    && (!warning?.reason || ack);
+    && !gate.blocked
+    && (!warning?.reason || ack || !gate.showOverride);
   const mobileOk = /^[6-9]\d{9}$/.test(phone);
   const nameOk = customerName.trim().length >= 2;
   const serialOk = !serialNeeded || serialUnavailable || Boolean(serial.trim());
@@ -163,6 +176,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
     function onKey(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
+        if (bookingBlockedRef.current) return;
         document.getElementById("book-complaint-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
       }
     }
@@ -283,6 +297,10 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (bookingBlockedRef.current) {
+      setError(BOOKING_BLOCKED_MESSAGE);
+      return;
+    }
     setPending(true);
     setError("");
     const mobile = tidyMobileInput(phone);
@@ -488,10 +506,10 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
           <button type="button" className="btn line" onClick={() => setHistoryOpen(true)}>View 360°</button>
         </section>
       )}
-      {openComplaints.length > 0 && (
+      {liveOpen.length > 0 && (
         <section className="open-complaint-banner" role="alert" aria-label="Open complaint already exists">
           <h2>Open complaint already on file</h2>
-          {openComplaints.map((row) => (
+          {liveOpen.map((row) => (
             <OpenComplaintCard
               key={row.ticketNo}
               row={row}
@@ -640,14 +658,15 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
               </dl>
             </section>
             <div className="live-summary-foot">
-              {openComplaints.length > 0 ? <span className="pill bad">{openComplaints.length} open complaint{openComplaints.length === 1 ? "" : "s"}</span> : warning?.reason ? <span className="pill warn">Possible duplicate</span> : <span className="pill good">No open duplicate</span>}
+              <span className={`pill ${gate.pillTone}`}>{gate.pill}</span>
               {recentCount >= 2 && <span className="pill warn">{recentCount} complaints in 90 days</span>}
               {(history?.complaints.length ?? 0) > 0 && <button type="button" className="btn line" onClick={() => setHistoryOpen(true)}>Past Complaints · Customer 360°</button>}
               <span className={`pill ${readyToBook ? "good" : "warn"}`}>{readyToBook ? "Ready to Book" : "Not ready yet"}</span>
             </div>
-            {openComplaints.length > 0 && (
+            {gate.blocked && <p className="booking-blocked" role="alert">{BOOKING_BLOCKED_MESSAGE}</p>}
+            {liveOpen.length > 0 && (
               <div className="open-complaint-side">
-                {openComplaints.map((row) => (
+                {liveOpen.map((row) => (
                   <OpenComplaintCard
                     key={`side-${row.ticketNo}`}
                     row={row}
@@ -661,15 +680,15 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
                 ))}
               </div>
             )}
-            {warning?.reason && <label><input type="checkbox" checked={ack} onChange={(event) => setAck(event.target.checked)} /> Override</label>}
-            {warning?.reason && <input value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} placeholder="Reason" />}
+            {gate.showOverride && <label><input type="checkbox" checked={ack} onChange={(event) => setAck(event.target.checked)} /> Override</label>}
+            {gate.showOverride && <input value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} placeholder="Reason" aria-label="Duplicate override reason" />}
           </section>
         </aside>
         {error && <div className="banner bad">{error}</div>}
         <div className="book-sticky">
-          <span className="muted">Ctrl+Enter logs the complaint</span>
+          {gate.blocked ? <p className="booking-blocked" role="alert">{BOOKING_BLOCKED_MESSAGE}</p> : <span className="muted">Ctrl+Enter logs the complaint</span>}
           <button type="button" className="btn line" onClick={() => window.location.reload()}>Cancel</button>
-          <button className="btn log-complaint" disabled={pending}>{pending ? <><span className="btn-spinner" aria-hidden /> Logging…</> : "Log Complaint"}</button>
+          <button className="btn log-complaint" disabled={pending || gate.blocked}>{pending ? <><span className="btn-spinner" aria-hidden /> Logging…</> : "Log Complaint"}</button>
         </div>
       </form>
       {confirmOpen && booked && (
@@ -728,6 +747,27 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
       )}
     </div>
   );
+}
+
+function mergeOpenComplaints(primary: OpenComplaint[], historyRows: HistoryComplaint[]) {
+  const extra: OpenComplaint[] = historyRows
+    .filter((row) => !complaintIsClosed(row.status))
+    .map((row) => ({
+      ticketNo: row.ticketNo,
+      status: row.status,
+      bookDate: row.bookDate,
+      technician: row.technician,
+      problem: row.problem ?? null,
+      natureText: row.problem ?? null,
+    }));
+  const seen = new Set<string>();
+  const merged: OpenComplaint[] = [];
+  for (const row of [...primary, ...extra]) {
+    if (complaintIsClosed(row.status) || seen.has(row.ticketNo)) continue;
+    seen.add(row.ticketNo);
+    merged.push(row);
+  }
+  return merged;
 }
 
 function SectionStatus({ left }: { left: number }) {

@@ -202,7 +202,7 @@ export async function POST(req: Request, context: { params: Promise<{ slug: stri
       for (const photo of photos) {
         if (typeof photo === "string") await saveMedia(created.id, "BEFORE", photo, "Website form");
       }
-      return json({ ticketNo: created.ticketNo, id: created.id });
+      return json({ ticketNo: created.ticketNo, id: created.id }, 201);
     }
     return json({ error: "Not found" }, 404);
   } catch (error) {

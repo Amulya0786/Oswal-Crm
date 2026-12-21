@@ -22,6 +22,7 @@ import { parseTicketNo } from "@/lib/ticket";
 import { isOtherIssue, serialRequiredFor, tidyCode } from "@/lib/book-hygiene";
 import { issueTrackToken } from "@/lib/report-key";
 import { publicOrigin } from "@/lib/origin";
+import { rejectOpenMobileComplaint } from "./open-mobile";
 
 const active = new Set<string>(ACTIVE_STATUSES);
 
@@ -116,8 +117,6 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     throw new HttpError(400, error instanceof Error ? error.message : "Enter the customer's real name");
   }
   const override = clean(input.duplicateOverrideReason);
-  const overrideOk = !input.acknowledgeDuplicate || (user && (user.role === "ADMIN" || user.role === "STATE_HEAD") && (["Different pump at same site", "Customer insists", "Previous ticket closed wrongly"].includes(override ?? "") || (override ?? "").startsWith("Other:")));
-  if (input.acknowledgeDuplicate && !overrideOk) throw new HttpError(403, "Only an admin or state head can override, and the reason must be from the list");
   if (user && !user.caps.book && !opts?.publicForm) throw new HttpError(403, "You cannot book complaints");
   if (user && user.role !== "ADMIN" && !user.companyIds.includes(input.companyId)) throw new HttpError(403, "You cannot book for that company");
   const phone = normalizePhone(input.phone);
@@ -126,6 +125,9 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     const existingKey = await prisma.complaint.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (existingKey) return existingKey;
   }
+  await rejectOpenMobileComplaint(prisma, phone);
+  const overrideOk = !input.acknowledgeDuplicate || (user && (user.role === "ADMIN" || user.role === "STATE_HEAD") && (["Different pump at same site", "Customer insists", "Previous ticket closed wrongly"].includes(override ?? "") || (override ?? "").startsWith("Other:")));
+  if (input.acknowledgeDuplicate && !overrideOk) throw new HttpError(403, "Only an admin or state head can override, and the reason must be from the list");
   const deskBook = Boolean(user) && !opts?.publicForm;
   if (deskBook) {
     if (!clean(input.stateId) || !clean(input.districtId)) throw new HttpError(400, "Choose the State and District");
@@ -275,6 +277,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
 
   const created = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`book:${phone}`}))`;
+    await rejectOpenMobileComplaint(tx, phone);
     if (serial.serial) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`serial:${serial.serial}`}))`;
     if (serial.serial && !input.acknowledgeDuplicate) {
       const openSame = await tx.complaint.findFirst({
