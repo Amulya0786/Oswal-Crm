@@ -206,21 +206,21 @@ export async function relinkAsset(db: Db, assetId: string) {
 
 export async function loadCustomerHistory(phone: string) {
   const found = await findCustomer(prisma, { phone, name: "" });
-  if (!found) return null;
   const [complaints, assets] = await Promise.all([
     prisma.complaint.findMany({
-      where: { customerId: found.customer.id },
+      where: found ? { OR: [{ customerId: found.customer.id }, { phone }] } : { phone },
       orderBy: { bookDate: "desc" },
       take: 20,
       include: { spares: true, asset: true },
     }),
-    prisma.asset.findMany({ where: { customerId: found.customer.id }, orderBy: { productName: "asc" } }),
+    found ? prisma.asset.findMany({ where: { customerId: found.customer.id }, orderBy: { productName: "asc" } }) : Promise.resolve([]),
   ]);
+  if (!found && !complaints.length) return null;
   return {
-    customerId: found.customer.id,
-    name: found.customer.name,
-    phone: found.customer.phone,
-    basis: found.basis,
+    customerId: found?.customer.id ?? "",
+    name: found?.customer.name ?? complaints[0]?.customerName ?? "",
+    phone: found?.customer.phone ?? phone,
+    basis: found?.basis ?? "phone",
     assets: assets.map((asset) => ({
       id: asset.id,
       label: [asset.modelName || asset.productName || "Installed product", asset.capacityLabel, asset.serialNorm].filter(Boolean).join(" · "),

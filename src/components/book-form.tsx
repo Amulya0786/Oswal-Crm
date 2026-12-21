@@ -243,7 +243,7 @@ export function BookForm({ options, scope }: { options: Record<string, any>; sco
         {customer && <p>Found {customer.name} · {customer.company?.shortName} · {customer.district?.name}</p>}
         {phone.replace(/\D/g, "").length >= 10 && (
           <div className="history-panel">
-            <div className="section-head"><h2>History for this mobile</h2>{history && <a href={`/customers/${history.customerId}`}>Customer 360</a>}</div>
+            <div className="section-head"><h2>History for this mobile</h2>{history?.customerId && <a href={`/customers/${history.customerId}`}>Customer 360</a>}</div>
             {!history && <p className="muted">No earlier complaints for this mobile.</p>}
             {history && (
               <>
