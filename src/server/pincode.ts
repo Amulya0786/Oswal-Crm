@@ -110,8 +110,13 @@ export async function reversePincodes(state: string, district: string) {
 export async function ensurePlace(hit: PincodeHit) {
   const state = await prisma.state.findFirst({ where: { name: { equals: hit.state, mode: "insensitive" } } })
     ?? await prisma.state.create({ data: { name: hit.state } });
-  const district = await prisma.district.findFirst({ where: { stateId: state.id, name: { equals: hit.district, mode: "insensitive" } } })
-    ?? await prisma.district.create({ data: { name: hit.district, stateId: state.id } });
+  const { canonicalDistrictName, districtAliasNames } = await import("@/lib/india-post-places");
+  const canonical = canonicalDistrictName(state.name, hit.district) || hit.district;
+  const aliases = districtAliasNames(state.name, canonical);
+  const district = await prisma.district.findFirst({
+    where: { stateId: state.id, OR: aliases.map((name) => ({ name: { equals: name, mode: "insensitive" as const } })) },
+    orderBy: { name: "asc" },
+  }) ?? await prisma.district.create({ data: { name: canonical, stateId: state.id } });
   return { stateId: state.id, districtId: district.id, state: state.name, district: district.name };
 }
 

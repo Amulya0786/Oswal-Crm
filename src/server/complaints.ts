@@ -23,6 +23,7 @@ import { isOtherIssue, serialRequiredFor, tidyCode } from "@/lib/book-hygiene";
 import { issueTrackToken } from "@/lib/report-key";
 import { publicOrigin } from "@/lib/origin";
 import { rejectOpenMobileComplaint } from "./open-mobile";
+import { engineerAllowedForComplaint } from "@/lib/technician-picker";
 
 const active = new Set<string>(ACTIVE_STATUSES);
 
@@ -522,7 +523,7 @@ export async function getComplaint(user: SessionUser, scope: string, idOrTicket:
       escalatedTo: { select: { name: true, role: true } },
     },
   });
-  if (!row || !canSee(user, scope, row)) return null;
+  if (!row || !canSee(user, scope, row, { anyAssignedCompany: true })) return null;
   const mask = user.role === "TECHNICIAN";
   const ctx = await loadRiskContext();
   const signal = assessSla({
@@ -628,7 +629,7 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
   });
   if (!current) throw new HttpError(404, "Complaint not found");
   if (user.role === "STATE_HEAD" && current.stateId && !user.stateIds.includes(current.stateId)) throw new HttpError(403, "This complaint is outside your state");
-  if (!canSee(user, scope, current)) throw new HttpError(404, "Complaint not found");
+  if (!canSee(user, scope, current, { anyAssignedCompany: true })) throw new HttpError(404, "Complaint not found");
   if (input.version != null && input.version !== current.version) throw new HttpError(409, "This complaint was updated in another tab. Reload it.");
   const now = new Date();
   const data: Record<string, unknown> = {};
@@ -651,7 +652,7 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
   if (input.action === "assign") {
     if (user.role === "CALL_CENTRE" || !user.caps.assign) throw new HttpError(403, "You cannot assign");
     const engineer = await prisma.engineer.findUnique({ where: { id: input.engineerId ?? "" } });
-    if (!engineer || engineer.companyId !== current.companyId) throw new HttpError(400, "Choose a technician from this company");
+    if (!engineer || !engineerAllowedForComplaint(user, current, engineer)) throw new HttpError(400, "Choose an active technician from this state");
     if (user.role === "STATE_HEAD" && current.stateId && !user.stateIds.includes(current.stateId)) throw new HttpError(403, "This complaint is outside your state");
     if (!current.engineerId) {
       const claimed = await prisma.complaint.updateMany({ where: { id: current.id, engineerId: null }, data: { assignReason: `Claimed by ${user.name}` } });
@@ -954,7 +955,7 @@ async function textOrMaster(id: string | null | undefined, text: string | null |
 }
 
 const bulkSchema = z.object({
-  ids: z.array(z.string()).min(1).max(50),
+  ids: z.array(z.string()).min(1).max(200),
   action: z.enum(["assign", "hold", "cancel", "priority"]),
   engineerId: z.string().optional(),
   reason: z.string().max(240).optional(),

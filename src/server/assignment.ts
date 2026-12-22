@@ -31,6 +31,40 @@ export async function engineerStats() {
   });
 }
 
+export async function listAssignableEngineers(user: { role: string; companyIds: string[]; stateIds: string[] }, stateIds: string[]) {
+  const states = stateIds.filter(Boolean);
+  if (!states.length) return [];
+  const engineers = await prisma.engineer.findMany({
+    where: {
+      active: true,
+      stateId: { in: states },
+      ...(user.role === "ADMIN" ? {} : { companyId: { in: user.companyIds } }),
+    },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      stateId: true,
+      districtId: true,
+      companyId: true,
+      district: { select: { name: true } },
+      state: { select: { name: true } },
+    },
+    take: 800,
+  });
+  const stats = await engineerStats();
+  const { canonicalDistrictName } = await import("@/lib/india-post-places");
+  return engineers.map((engineer) => ({
+    id: engineer.id,
+    name: engineer.name,
+    stateId: engineer.stateId,
+    districtId: engineer.districtId,
+    districtName: canonicalDistrictName(engineer.state?.name, engineer.district?.name) || engineer.district?.name || null,
+    stateName: engineer.state?.name ?? null,
+    openCount: stats.open.get(engineer.id) ?? 0,
+  }));
+}
+
 export async function suggestTechnicians(input: AssignmentInput) {
   if (!input.stateId) return [];
   const cap = input.dailyCap ?? await settingNumber("DAILY_VISIT_CAP", 8);
@@ -38,7 +72,7 @@ export async function suggestTechnicians(input: AssignmentInput) {
   const tomorrow = midnightShift(new Date(), 1);
   const [engineers, stats] = await Promise.all([
     prisma.engineer.findMany({
-      where: { companyId: input.companyId, active: true, stateId: input.stateId },
+      where: { active: true, stateId: input.stateId, ...(input.companyIds?.length ? { companyId: { in: input.companyIds } } : {}) },
       include: { coveredDistricts: { select: { districtId: true } } },
     }),
     engineerStats(),

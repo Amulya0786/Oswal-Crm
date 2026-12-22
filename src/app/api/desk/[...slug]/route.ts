@@ -569,7 +569,7 @@ async function route(method: string, slug: string[], req: Request) {
     const attachment = await prisma.attachment.findUnique({ where: { id }, include: { complaint: true } });
     if (!attachment) return json({ error: "Not found" }, 404);
     const { canSee } = await import("@/server/scope");
-    if (!canSee(user, scope, attachment.complaint)) return json({ error: "Not found" }, 404);
+    if (!canSee(user, scope, attachment.complaint, { anyAssignedCompany: true })) return json({ error: "Not found" }, 404);
     const key = attachment.path.includes("/") ? attachment.path : `uploads/${attachment.path}`;
     const signed = await signedObjectUrl(key, { filename: attachment.fileName, contentType: attachment.mime || "application/octet-stream" });
     if (signed) return Response.redirect(signed, 302);
@@ -611,7 +611,7 @@ async function route(method: string, slug: string[], req: Request) {
     const media = await prisma.fieldMedia.findUnique({ where: { id }, include: { complaint: true } });
     if (!media) return json({ error: "Not found" }, 404);
     const { canSee } = await import("@/server/scope");
-    if (!canSee(user, scope, media.complaint)) return json({ error: "Not found" }, 404);
+    if (!canSee(user, scope, media.complaint, { anyAssignedCompany: true })) return json({ error: "Not found" }, 404);
     const bytes = await loadObject(media.path);
     const download = url.searchParams.get("download") === "1";
     const name = (media.note || `${media.kind}.jpg`).replace(/"/g, "");

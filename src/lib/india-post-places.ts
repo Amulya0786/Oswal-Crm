@@ -1,0 +1,70 @@
+const STATE_ALIASES: Record<string, string> = {
+  orissa: "Odisha",
+  pondicherry: "Puducherry",
+  "nct of delhi": "Delhi",
+  "delhi ncr": "Delhi",
+  uttaranchal: "Uttarakhand",
+};
+
+const DISTRICT_ALIASES: Record<string, Record<string, string>> = {
+  maharashtra: {
+    ahmadnagar: "Ahilyanagar",
+    ahmednagar: "Ahilyanagar",
+    ahilyanagar: "Ahilyanagar",
+    aurangabad: "Chhatrapati Sambhajinagar",
+    "chhatrapati sambhajinagar": "Chhatrapati Sambhajinagar",
+    osmanabad: "Dharashiv",
+    dharashiv: "Dharashiv",
+  },
+  karnataka: {
+    bangalore: "Bengaluru Urban",
+    "bangalore urban": "Bengaluru Urban",
+    "bengaluru urban": "Bengaluru Urban",
+    mysore: "Mysuru",
+    mysuru: "Mysuru",
+    belgaum: "Belagavi",
+    belagavi: "Belagavi",
+    gulbarga: "Kalaburagi",
+    kalaburagi: "Kalaburagi",
+  },
+  odisha: {
+    orissa: "Odisha",
+  },
+};
+
+function key(value: string | null | undefined) {
+  return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function canonicalStateName(state: string | null | undefined) {
+  const raw = String(state ?? "").trim();
+  if (!raw) return "";
+  return STATE_ALIASES[key(raw)] ?? raw;
+}
+
+export function canonicalDistrictName(state: string | null | undefined, district: string | null | undefined) {
+  const raw = String(district ?? "").trim();
+  if (!raw) return "";
+  const stateKey = key(canonicalStateName(state));
+  return DISTRICT_ALIASES[stateKey]?.[key(raw)] ?? raw;
+}
+
+export function sameCanonicalDistrict(
+  state: string | null | undefined,
+  left: string | null | undefined,
+  right: string | null | undefined,
+) {
+  const a = canonicalDistrictName(state, left);
+  const b = canonicalDistrictName(state, right);
+  return Boolean(a && b && key(a) === key(b));
+}
+
+export function districtAliasNames(state: string | null | undefined, district: string | null | undefined) {
+  const canonical = canonicalDistrictName(state, district);
+  const stateKey = key(canonicalStateName(state));
+  const names = new Set<string>([canonical, String(district ?? "").trim()].filter(Boolean));
+  for (const [alias, target] of Object.entries(DISTRICT_ALIASES[stateKey] ?? {})) {
+    if (key(target) === key(canonical)) names.add(alias);
+  }
+  return [...names];
+}

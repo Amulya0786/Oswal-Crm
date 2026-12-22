@@ -22,6 +22,7 @@ import { FollowUpNote } from "@/components/follow-up-note";
 import { HappyVerifyCard } from "@/components/happy-verify-card";
 import { Customer360Modal } from "@/components/customer-360-modal";
 import { BlockerEditor } from "@/components/blocker-editor";
+import { listAssignableEngineers } from "@/server/assignment";
 
 export const metadata = { title: "Complaint" };
 
@@ -44,7 +45,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
   const complaint = await getComplaint(user, scope, id);
   if (!complaint) notFound();
   const [engineers, problems, solutions, checks] = await Promise.all([
-    prisma.engineer.findMany({ where: { companyId: complaint.companyId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listAssignableEngineers(user, complaint.stateId ? [complaint.stateId] : []),
     prisma.actualProblem.findMany({ orderBy: { name: "asc" } }),
     prisma.actualSolution.findMany({ orderBy: { name: "asc" } }),
     prisma.checkItem.findMany({ orderBy: { sort: "asc" } }),
@@ -82,7 +83,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
           <span className={`pill ${penalty?.penaltyRupees || complaint.slaBreached ? "penalty" : "good"}`}>{slaPill}</span>
         </div>
         <div className="ticket-sticky-actions">
-          <DetailActions hideAttach complaint={{ id: complaint.id, status: complaint.status, portal: complaint.portal, portalNo: complaint.portalNo, portalStatus: complaint.portalStatus }} engineers={engineers} problems={problems} solutions={solutions} checks={checks} can={user.caps} canApprove={["ADMIN", "STATE_HEAD", "AREA_MANAGER"].includes(user.role)} portalTicket={isPortalTicket(complaint.portal)} />
+          <DetailActions hideAttach complaint={{ id: complaint.id, status: complaint.status, portal: complaint.portal, portalNo: complaint.portalNo, portalStatus: complaint.portalStatus }} place={{ stateId: complaint.stateId, districtId: complaint.districtId, districtName: complaint.districtName, stateName: complaint.stateName }} engineers={engineers} problems={problems} solutions={solutions} checks={checks} can={user.caps} canApprove={["ADMIN", "STATE_HEAD", "AREA_MANAGER"].includes(user.role)} portalTicket={isPortalTicket(complaint.portal)} />
           <ClickToCall phone={complaint.phone} complaintId={complaint.id} />
           <Link className="btn line" href={`/complaints/${complaint.ticketNo}/card`}>Print / JCR</Link>
         </div>

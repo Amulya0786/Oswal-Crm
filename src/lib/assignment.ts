@@ -20,6 +20,7 @@ export type EngineerCandidate = {
 
 export type AssignmentInput = {
   companyId: string;
+  companyIds?: string[];
   pincode?: string | null;
   districtId?: string | null;
   stateId?: string | null;
@@ -77,7 +78,8 @@ export function scoreEngineer(
   const blank = (score: number, reason: string): AssignmentScore => ({
     engineerId: engineer.id, name: engineer.name, score, openCount, closeRate, reason, senior,
   });
-  if (!engineer.active || engineer.companyId !== input.companyId) return blank(-1, "Not available for this company");
+  if (!engineer.active) return blank(-1, "Not available");
+  if (input.companyIds?.length && !input.companyIds.includes(engineer.companyId)) return blank(-1, "Not available for this company");
   if (engineer.onLeave) return blank(-1, "On approved leave");
   if (input.stateId && engineer.stateId !== input.stateId) return blank(-1, "Different state");
   if (!input.stateId && !engineer.stateId) return blank(-1, "No state on the complaint");

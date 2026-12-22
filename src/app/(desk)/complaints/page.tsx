@@ -12,6 +12,8 @@ import { ensureOfficialStates } from "@/server/pincode";
 import { ImportBanner } from "@/components/import-banner";
 import { CompanyScopeBanner } from "@/components/company-scope-banner";
 import { companyScopeLabel } from "@/lib/company-scope";
+import { listAssignableEngineers } from "@/server/assignment";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 
 export const metadata = { title: "Complaints" };
 
@@ -29,8 +31,8 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
     listComplaints(user, scope, filters),
     loadDeskOverview(user, scope),
     prisma.state.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    prisma.district.findMany({ where: { active: true, ...(filters.stateId ? { stateId: filters.stateId } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true }, take: 400 }),
-    prisma.engineer.findMany({ where: scope === "all" ? { active: true } : { active: true, companyId: scope }, orderBy: { name: "asc" }, select: { id: true, name: true }, take: 200 }),
+    prisma.district.findMany({ where: { active: true, ...(filters.stateId ? { stateId: filters.stateId } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true, stateId: true, state: { select: { name: true } } }, take: 400 }),
+    listAssignableEngineers(user, user.role === "STATE_HEAD" || user.role === "AREA_MANAGER" ? user.stateIds : (await prisma.state.findMany({ select: { id: true } })).map((row) => row.id)),
     prisma.actualProblem.findMany({ orderBy: { name: "asc" }, take: 30 }),
     prisma.actualSolution.findMany({ orderBy: { name: "asc" }, take: 30 }),
     prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true }, take: 200 }),
@@ -40,6 +42,10 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
   ]);
   const search = new URLSearchParams(Object.entries(sp).flatMap(([key, value]) => typeof value === "string" && key !== "page" && key !== "cursor" ? [[key, value]] : [])).toString();
   const allOpen = !filters.status && !filters.penalty && !filters.video && !filters.today && !filters.insuranceOld && (filters.statusGroup === "active" || !filters.statusGroup);
+  const districtOptions = districts.map((row) => ({ id: row.id, name: canonicalDistrictName(row.state.name, row.name) || row.name }));
+  const filterEngineers = engineers
+    .filter((row) => !filters.stateId || row.stateId === filters.stateId)
+    .map((row) => ({ id: row.id, name: row.name }));
   return (
     <div className="complaints-desk">
       <ImportBanner />
@@ -77,8 +83,8 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
         <ComplaintToolbar
           filters={filters}
           states={states}
-          districts={districts}
-          engineers={engineers}
+          districts={districtOptions}
+          engineers={filterEngineers}
           categories={categories}
           products={products}
           issues={issues}

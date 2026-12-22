@@ -8,6 +8,9 @@ import { portalLabel } from "@/lib/portal";
 import { NameReviewChip } from "@/components/name-review";
 import { formatDay } from "@/lib/time";
 import { ClickToCall } from "@/components/click-to-call";
+import { TechnicianPicker } from "@/components/technician-picker";
+import { canonicalDistrictName } from "@/lib/india-post-places";
+import type { TechnicianOption } from "@/lib/technician-picker";
 
 function blockerPill(row: ListRow) {
   if (row.status !== "PENDING" && row.status !== "PENDING_CLOSURE") return null;
@@ -22,7 +25,7 @@ function portalWarning(row: ListRow) {
   return closed && portalOpen;
 }
 
-type Engineer = { id: string; name: string };
+type Engineer = TechnicianOption;
 type Named = { id: string; name: string };
 
 export function SaveView() {
@@ -60,7 +63,20 @@ export function ComplaintTable({
   const [picked, setPicked] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [assignFor, setAssignFor] = useState("");
+  const [groupByDistrict, setGroupByDistrict] = useState(false);
   const all = useMemo(() => rows.map((row) => row.id), [rows]);
+  const groups = useMemo(() => {
+    const map = new Map<string, ListRow[]>();
+    for (const row of rows) {
+      const district = canonicalDistrictName(row.stateName, row.districtName) || row.districtName || "District not set";
+      const list = map.get(district) ?? [];
+      list.push(row);
+      map.set(district, list);
+    }
+    return [...map.entries()].sort(([left], [right]) => left.localeCompare(right));
+  }, [rows]);
+  const selectedStates = [...new Set(rows.filter((row) => picked.includes(row.id)).map((row) => row.stateId).filter(Boolean))];
+  const bulkEngineers = engineers.filter((engineer) => !selectedStates.length || selectedStates.includes(engineer.stateId));
 
   async function act(id: string, body: object) {
     const response = await fetch(`/api/desk/complaints/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -87,14 +103,20 @@ export function ComplaintTable({
   return (
     <div>
       {message && <div className="banner">{message}</div>}
+      <div className="complaints-actions">
+        <button type="button" className={`btn line ${groupByDistrict ? "on" : ""}`} onClick={() => setGroupByDistrict((value) => !value)}>
+          {groupByDistrict ? "Show flat list" : "Group by District"}
+        </button>
+      </div>
       {picked.length > 0 && (
         <div className="bulk-bar">
           <span>{picked.length} selected</span>
           {can.assign && (
-            <select defaultValue="" onChange={(event) => event.target.value && bulk({ action: "assign", engineerId: event.target.value })}>
-              <option value="">Reassign…</option>
-              {engineers.map((engineer) => <option key={engineer.id} value={engineer.id}>{engineer.name}</option>)}
-            </select>
+            <TechnicianPicker
+              engineers={bulkEngineers}
+              complaint={{ stateId: selectedStates.length === 1 ? selectedStates[0] : null, stateIds: selectedStates.filter((id): id is string => Boolean(id)) }}
+              onPick={(engineerId) => bulk({ action: "assign", engineerId })}
+            />
           )}
           {can.hold && <button className="btn line" onClick={() => bulk({ action: "hold", reason: "Waiting Spares" })}>Bulk Update Status</button>}
           {whatsapp && <button className="btn line" onClick={async () => {
@@ -125,7 +147,25 @@ export function ComplaintTable({
             {!rows.length && (
               <tr><td colSpan={8}><div className="empty-inline"><b>The register is empty</b><span>Book the first call, or clear the filters. Nothing is hidden.</span></div></td></tr>
             )}
-            {rows.map((row) => (
+            {(groupByDistrict ? groups.flatMap(([district, districtRows]) => [{ district, count: districtRows.length, ids: districtRows.map((row) => row.id) }, ...districtRows]) : rows).map((row) => {
+              if ("district" in row) {
+                return (
+                  <tr key={`district-${row.district}`} className="district-group-row">
+                    <td colSpan={8}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={row.ids.every((id) => picked.includes(id))}
+                          onChange={(event) => setPicked(event.target.checked ? [...new Set([...picked, ...row.ids])] : picked.filter((id) => !row.ids.includes(id)))}
+                        />
+                        Select all in District
+                      </label>
+                      <b>{row.district}</b> · {row.count} open
+                    </td>
+                  </tr>
+                );
+              }
+              return (
               <tr key={row.id} title={row.natureText ?? ""} className="complaint-row" onClick={(event) => {
                 const target = event.target as HTMLElement;
                 if (target.closest("a,button,input,select,details,summary,label")) return;
@@ -142,10 +182,11 @@ export function ComplaintTable({
                   <div className="row-pills">
                     {can.assign && ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"].includes(row.status) && (
                       assignFor === row.id ? (
-                        <select autoFocus aria-label={`Engineer for ${row.ticketNo}`} defaultValue="" onChange={(event) => { if (event.target.value) void act(row.id, { action: "assign", engineerId: event.target.value }); setAssignFor(""); }}>
-                          <option value="">Assign…</option>
-                          {engineers.map((engineer) => <option key={engineer.id} value={engineer.id}>{engineer.name}</option>)}
-                        </select>
+                        <TechnicianPicker
+                          engineers={engineers}
+                          complaint={{ stateId: row.stateId, districtId: row.districtId, districtName: row.districtName, stateName: row.stateName }}
+                          onPick={(engineerId) => { void act(row.id, { action: "assign", engineerId }); setAssignFor(""); }}
+                        />
                       ) : <button type="button" className="btn-pill" onClick={() => setAssignFor(row.id)}>Assign</button>
                     )}
                     <ClickToCall phone={row.phone} complaintId={row.id} compact />
@@ -170,7 +211,8 @@ export function ComplaintTable({
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

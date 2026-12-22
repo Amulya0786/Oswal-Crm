@@ -10,6 +10,7 @@ import { assessSla } from "@/lib/sla";
 import { displayPhone } from "@/lib/mask";
 import { forget, remember } from "./memory-cache";
 import { fraudFlagged } from "@/lib/fraud-guard";
+import { canonicalDistrictName, canonicalStateName } from "@/lib/india-post-places";
 
 async function auditFlags(ids: string[]) {
   const flagged = new Set<string>();
@@ -88,6 +89,8 @@ type RawRow = {
   phone: string;
   districtName: string | null;
   stateName: string | null;
+  districtId: string | null;
+  stateId: string | null;
   callType: string;
   productDetails: string | null;
   natureText: string | null;
@@ -125,6 +128,8 @@ export type ListRow = {
   phone: string;
   districtName: string | null;
   stateName: string | null;
+  districtId: string | null;
+  stateId: string | null;
   callType: string;
   productDetails: string | null;
   natureText: string | null;
@@ -176,8 +181,10 @@ function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Ma
     bookDate: new Date(row.bookDate).toISOString(),
     customerName: row.customerName,
     phone: displayPhone(row.phone, user.role === "TECHNICIAN"),
-    districtName: row.districtName,
-    stateName: row.stateName,
+    districtName: canonicalDistrictName(row.stateName, row.districtName) || row.districtName,
+    stateName: canonicalStateName(row.stateName) || row.stateName,
+    districtId: row.districtId,
+    stateId: row.stateId,
     callType: row.callType,
     productDetails: row.productDetails,
     natureText: row.natureText,
@@ -215,7 +222,7 @@ function present(row: RawRow, user: SessionUser, ctx: RiskContext, companies: Ma
 }
 
 const LIST_COLUMNS = Prisma.raw(`
-  "id", "ticketNo", "bookDate", "customerName", "phone", "districtName", "stateName",
+  "id", "ticketNo", "bookDate", "customerName", "phone", "districtName", "stateName", "districtId", "stateId",
   "callType", "productDetails", "natureText", "assignedName", "status", "priority",
   "companyId", "saralId", "portal", "portalNo", "engineerId", "finalStatus", "scheduleDate", "brandName",
   "slaDueAt", "serialNo", "serialPending", "repeatFlag", "repeatReason", "escalationLevel", "source",

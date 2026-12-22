@@ -331,6 +331,16 @@ td a, table td a { color: #0f766e; }
   flex: 0 0 auto;
 }
 .auto-balance-inline { position: relative; }
+.technician-picker { display: grid; gap: 6px; min-width: 240px; }
+.technician-picker input { min-height: 34px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; }
+.technician-picker-list { display: grid; gap: 4px; max-height: 240px; overflow: auto; }
+.technician-picker-list button { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; text-align: left; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; padding: 6px 8px; }
+.technician-picker-list button.active { border-color: #02502f; }
+.same-district { background: #dcfce7; color: #166534; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+.workload { margin-left: auto; font-variant-numeric: tabular-nums; color: #0f172a; font-size: 12px; }
+.district-group-row td { background: #f8fafc; font-weight: 600; }
+.balance-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: grid; place-items: center; z-index: 40; }
+.balance-card { width: min(560px, 92vw); max-height: 80vh; overflow: auto; background: #fff; border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
 .auto-balance-preview {
   position: absolute;
   right: 0;

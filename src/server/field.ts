@@ -16,7 +16,7 @@ function requireTech(user: SessionUser) {
 }
 
 const VISIT_SELECT = {
-  id: true, ticketNo: true, customerName: true, phone: true, address: true, districtName: true, areaName: true, pincode: true,
+  id: true, ticketNo: true, customerName: true, phone: true, address: true, districtName: true, stateName: true, areaName: true, pincode: true,
   status: true, scheduleDate: true, productDetails: true, serialPending: true, lat: true, lng: true, natureText: true,
   slaDueAt: true, portal: true, customerId: true, holdReason: true,
 } as const;

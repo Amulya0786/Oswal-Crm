@@ -5,10 +5,13 @@ import { useState } from "react";
 import { showToast } from "@/components/toast";
 import { compressImage } from "@/lib/compress-image";
 import { PORTALS } from "@/lib/portal";
+import { TechnicianPicker } from "@/components/technician-picker";
+import type { TechnicianOption } from "@/lib/technician-picker";
 
-export function DetailActions({ complaint, engineers, problems, solutions, checks, can, canApprove, portalTicket, hideAttach = false }: {
+export function DetailActions({ complaint, engineers, place, problems, solutions, checks, can, canApprove, portalTicket, hideAttach = false }: {
   complaint: { id: string; status: string; portal: string | null; portalNo: string | null; portalStatus: string | null };
-  engineers: { id: string; name: string }[];
+  engineers: TechnicianOption[];
+  place?: { stateId?: string | null; districtId?: string | null; districtName?: string | null; stateName?: string | null };
   problems: { id: string; name: string }[];
   solutions: { id: string; name: string }[];
   checks: { id: string; name: string }[];
@@ -27,7 +30,6 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
     if (!response.ok) {
       const message = payload.error ?? "Could not update";
       setError(message);
-      showToast(message);
     }
     else { setError(""); setPanel(""); router.refresh(); }
   }
@@ -53,8 +55,8 @@ export function DetailActions({ complaint, engineers, problems, solutions, check
       {portalTicket && !hideAttach && <p className="muted">This is a portal ticket. Closing from the desk sends it for manager approval. The technician must close it with a photo, GPS within 100 m, and the farmer OTP.</p>}
       {error && <div className="banner bad">{error}</div>}
       {panel === "assign" && (
-        <form className="filters" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); send({ action: "assign", engineerId: data.get("engineerId") }); }}>
-          <select name="engineerId" required><option value="">Technician</option>{engineers.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select>
+        <form className="filters" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const engineerId = String(data.get("engineerId") ?? ""); if (!engineerId) { setError("Choose a technician"); return; } send({ action: "assign", engineerId }); }}>
+          <TechnicianPicker engineers={engineers} complaint={place ?? {}} />
           <button className="btn">Assign</button>
         </form>
       )}

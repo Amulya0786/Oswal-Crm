@@ -85,8 +85,9 @@ export function canSee(
     brandId: string | null;
     portal?: string | null;
   },
+  opts?: { anyAssignedCompany?: boolean },
 ) {
-  if (scope !== "all" && row.companyId !== scope) return false;
+  if (!opts?.anyAssignedCompany && scope !== "all" && row.companyId !== scope) return false;
   if (user.role !== "ADMIN" && !user.companyIds.includes(row.companyId)) return false;
   if (user.role === "TECHNICIAN" && (!user.engineerId || !row.engineerId || row.engineerId !== user.engineerId)) return false;
   if (user.role === "DEALER" && row.createdById !== user.id) return false;

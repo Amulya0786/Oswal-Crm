@@ -1,3 +1,5 @@
+import { canonicalDistrictName } from "@/lib/india-post-places";
+
 export type FieldVisit = {
   id: string;
   ticketNo: string;
@@ -5,6 +7,7 @@ export type FieldVisit = {
   phone: string;
   address?: string | null;
   districtName?: string | null;
+  stateName?: string | null;
   areaName?: string | null;
   pincode?: string | null;
   status: string;
@@ -28,7 +31,7 @@ export type DistrictGroup = {
 export function groupVisitsByDistrict(visits: FieldVisit[], now = new Date()): DistrictGroup[] {
   const groups = new Map<string, FieldVisit[]>();
   for (const visit of visits) {
-    const district = visit.districtName?.trim() || "District not set";
+    const district = canonicalDistrictName(visit.stateName, visit.districtName) || visit.districtName?.trim() || "District not set";
     const list = groups.get(district) ?? [];
     list.push(visit);
     groups.set(district, list);
