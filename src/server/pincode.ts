@@ -36,22 +36,74 @@ export async function fetchLivePincode(code: string, fetcher: typeof fetch = fet
   return parsePostalPayload(code, await response.json());
 }
 
+export async function lookupPincodeFromDb(code: string): Promise<PincodeHit | null> {
+  if (!/^[1-9]\d{5}$/.test(code)) return null;
+  const row = await prisma.pincode.findUnique({
+    where: { code },
+    include: {
+      district: { include: { state: true } },
+      area: true,
+      block: true,
+    },
+  }).catch(() => null);
+  if (!row?.district?.state) return null;
+  const offices = row.area?.name ? [row.area.name] : [];
+  return {
+    code,
+    state: row.district.state.name,
+    district: row.district.name,
+    taluka: row.block?.name || row.district.name,
+    offices,
+    source: "database",
+  };
+}
+
+/** India Post rows in PostgreSQL win. The bundled map is only a last resort after the live API. */
+export function preferPincodeHit(database: PincodeHit | null, live: PincodeHit | null, bundled: PincodeHit | null) {
+  return database ?? live ?? bundled ?? null;
+}
+
 export async function lookupPincode(code: string, fetcher: typeof fetch = fetch): Promise<PincodeHit | null> {
   if (!/^[1-9]\d{5}$/.test(code)) return null;
-  const bundled = lookupBundled(code);
-  if (bundled) return bundled;
+  const database = await lookupPincodeFromDb(code);
+  if (database) return database;
   const cached = await readCache(code);
   if (cached) return cached;
   try {
     const live = await fetchLivePincode(code, fetcher);
-    if (live) await writeCache(live);
-    return live;
+    if (live) {
+      await writeCache(live);
+      return live;
+    }
   } catch {
-    return null;
+    // Live India Post is optional. A stale bundled row is used only when both DB and live miss.
   }
+  return preferPincodeHit(null, null, lookupBundled(code));
 }
 
 export async function reversePincodes(state: string, district: string) {
+  const rows = await prisma.pincode.findMany({
+    where: {
+      district: {
+        active: true,
+        ...(district ? { name: { equals: district, mode: "insensitive" as const } } : {}),
+        ...(state ? { state: { name: { equals: state, mode: "insensitive" as const } } } : {}),
+      },
+    },
+    include: { district: { include: { state: true } }, area: true, block: true },
+    orderBy: { code: "asc" },
+    take: 40,
+  }).catch(() => []);
+  if (rows.length) {
+    return rows.map((row) => ({
+      code: row.code,
+      state: row.district.state.name,
+      district: row.district.name,
+      taluka: row.block?.name || row.district.name,
+      offices: row.area?.name ? [row.area.name] : [],
+      source: "database" as const,
+    }));
+  }
   return reverseLookup(state, district);
 }
 

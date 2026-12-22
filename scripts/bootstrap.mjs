@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { COMPANIES, PROOF_DEFAULT, SLA_HOURS, TEMPORARY_ADMIN_LOGIN, TEMPORARY_ADMIN_NAME, TEMPORARY_ADMIN_PASSWORD, adminBootstrapError } from "./bootstrap-rules.mjs";
 import { loadReference } from "../src/server/load-reference.mjs";
+import { fixCs12Masters } from "./fix-cs12-masters.mjs";
 import { runtimeDatabaseUrl } from "./db-url.mjs";
 
 const databaseUrl = runtimeDatabaseUrl(process.env.DATABASE_URL);
@@ -96,6 +97,8 @@ assertProductionSecrets();
 ensureStorage();
 await ensureConfig();
 await loadReference(prisma);
+const masters = await fixCs12Masters(prisma);
+console.log(`CS-12 masters: linked ${masters.linked}, faults added ${masters.faults}, unlinked ${masters.unlinked}.`);
 await ensureAdmin();
 await ensureTemporaryAdmin();
 await prisma.$disconnect();

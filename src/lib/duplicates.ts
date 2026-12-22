@@ -1,4 +1,5 @@
 import { ACTIVE_STATUSES } from "./labels";
+import { complaintIsClosed } from "./open-mobile";
 import { kolkataYmd } from "./time";
 import { normaliseSerial } from "./quality";
 
@@ -104,7 +105,7 @@ export function bookingConflicts(
       }
     }
     if (!basis) return [];
-    return [{ ticketNo: row.ticketNo, status: row.status, basis, open: active.has(row.status), sameDay: sameIstDay(new Date(row.bookDate), now) }];
+    return [{ ticketNo: row.ticketNo, status: row.status, basis, open: active.has(row.status) && !complaintIsClosed(row.status), sameDay: sameIstDay(new Date(row.bookDate), now) && !complaintIsClosed(row.status) }];
   });
   const blocking = matches.filter((row) => row.open);
   const sameDay = matches.filter((row) => row.sameDay);

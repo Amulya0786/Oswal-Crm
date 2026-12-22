@@ -6,7 +6,7 @@ export type PincodeHit = {
   district: string;
   taluka: string;
   offices: string[];
-  source: "directory" | "cache" | "live";
+  source: "database" | "directory" | "cache" | "live";
 };
 
 type Row = [string, string, string, string[]];

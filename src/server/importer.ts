@@ -244,16 +244,35 @@ async function importComplaints(user: SessionUser, rows: Record<string, string>[
         brand = await prisma.brand.create({ data: { companyId: company.id, name: brandName } });
         brands.push(brand);
       }
+      const categoryName = (row.categoryName ?? "").trim();
+      if (categoryName && !categoryNames.has(categoryName)) {
+        categoryNames.add(categoryName);
+        await prisma.category.create({ data: { name: categoryName, companyCode: company.code } }).catch(() => null);
+      }
       let product = products.find((item) => item.companyId === company.id && (item.name.toLowerCase() === (row.productDetails ?? "").trim().toLowerCase() || (row.productDetails ?? "").toLowerCase().includes(item.name.toLowerCase())));
       const productName = (row.productDetails ?? "").trim();
       if (productName && !product) {
         const sku = `IMP-${productName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
+        const categoryId = categoryName
+          ? (await prisma.category.findUnique({ where: { name: categoryName }, select: { id: true } }))?.id ?? null
+          : null;
         product = await prisma.product.upsert({
           where: { companyId_sku: { companyId: company.id, sku } },
-          create: { companyId: company.id, name: productName, sku, type: "IMPORTED" },
+          create: { companyId: company.id, name: productName, sku, type: "IMPORTED", categoryId },
           update: {},
         });
+        if (categoryId && !product.categoryId) {
+          product = await prisma.product.update({ where: { id: product.id }, data: { categoryId } });
+        }
         products.push(product);
+      } else if (product && !product.categoryId && categoryName) {
+        const categoryId = (await prisma.category.findUnique({ where: { name: categoryName }, select: { id: true } }))?.id ?? null;
+        if (categoryId) {
+          const linked = await prisma.product.update({ where: { id: product.id }, data: { categoryId } });
+          product = linked;
+          const index = products.findIndex((item) => item.id === linked.id);
+          if (index >= 0) products[index] = linked;
+        }
       }
       const assignedName = (row.assignedName || row.autoAssigned || "").trim();
       const employeeCode = (row.employeeCode || "").trim();
@@ -277,11 +296,6 @@ async function importComplaints(user: SessionUser, rows: Record<string, string>[
       if (natureName && !nature) {
         nature = await prisma.complaintIssue.create({ data: { name: natureName } });
         issues.push(nature);
-      }
-      const categoryName = (row.categoryName ?? "").trim();
-      if (categoryName && !categoryNames.has(categoryName)) {
-        categoryNames.add(categoryName);
-        await prisma.category.create({ data: { name: categoryName, companyCode: company.code } }).catch(() => null);
       }
       const status = history.status;
       const callType = normalizeCallType(row.callType);

@@ -10,11 +10,15 @@ import { ageDays, formatDay, yyMMdd } from "@/lib/time";
 import { labelOf, STATUSES, statusClass } from "@/lib/labels";
 import {
   BOOK_CALL_TYPES,
+  bookCardChecks,
   canUseWhatsApp,
+  companyForCategory,
   hpFromProductName,
   isOtherIssue,
   issuesForCallType,
+  productFitsCategory,
   serialRequiredFor,
+  shouldSuggestDistrictPincodes,
   tidyCode,
   tidyMobileInput,
 } from "@/lib/book-hygiene";
@@ -120,13 +124,18 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
   const [claimDocs, setClaimDocs] = useState<string[]>([]);
   const [borewellReady, setBorewellReady] = useState(false);
   const [civilWorkDone, setCivilWorkDone] = useState(false);
+  const [faultQuery, setFaultQuery] = useState("");
+  const [companyNote, setCompanyNote] = useState("");
 
-  const districts = [...(options.districts as Option[]), ...extraPlaces.filter((row) => row.stateId)].filter((row) => !stateId || row.stateId === stateId);
+  const districts = stateId
+    ? [...(options.districts as Option[]), ...extraPlaces.filter((row) => row.stateId)].filter((row) => row.stateId === stateId)
+    : [];
   const states = [...(options.states as Option[]), ...extraPlaces.filter((row) => !row.stateId)];
   const categories: Option[] = options.categories ?? [];
-  const products = (options.products as Option[]).filter((row) => !categoryId || row.categoryId === categoryId);
+  const selectedCategory = categories.find((row) => row.id === categoryId);
+  const products = (options.products as Option[]).filter((row) => productFitsCategory(row, selectedCategory, companyId));
   const brands = (options.brands as Option[]).filter((row) => row.companyId === companyId);
-  const issues = issuesForCallType((options.issues as Option[]) ?? [], callType);
+  const issues = issuesForCallType((options.issues as Option[]) ?? [], callType, faultQuery);
   const selectedIssue = issues.find((row) => row.id === natureId) ?? ((options.issues as Option[]) ?? []).find((row) => row.id === natureId);
   const selectedProduct = (options.products as Option[]).find((row) => row.id === productId);
   const stateName = states.find((row) => row.id === stateId)?.name ?? pinPlace?.state ?? "";
@@ -136,38 +145,46 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
   const recentCount = (history?.complaints ?? []).filter((row) => Date.now() - new Date(row.bookDate).getTime() <= 90 * 86400000).length;
   const pastComplaints = (history?.complaints ?? []).filter((row) => complaintIsClosed(row.status));
   const liveOpen = mergeOpenComplaints(openComplaints, history?.complaints ?? []);
-  const gate = bookingUiGate(liveOpen.length, warning?.reason);
+  const gate = bookingUiGate(liveOpen.length, (warning?.open?.length ?? 0) > 0 ? warning?.reason : null);
   bookingBlockedRef.current = gate.blocked;
   const lastPast = pastComplaints[0];
   const offices = pinPlace?.offices ?? [];
-  const portalRequired = Boolean(portal);
-  const serialNeeded = serialRequiredFor(callType);
   const remarksNeeded = isOtherIssue(selectedIssue?.name);
-  const filled = [
-    phone.length === 10,
-    customerName.trim().length >= 2,
-    Boolean(stateId),
-    Boolean(districtId),
-    Boolean(categoryId || productId),
-    Boolean(callType),
-    Boolean(natureId),
-  ].filter(Boolean).length;
+  const checks = bookCardChecks({
+    phone,
+    customerName,
+    stateId,
+    districtId,
+    categoryId,
+    productId,
+    callType,
+    natureId,
+    serial,
+    serialUnavailable,
+    serialReason,
+    portal,
+    portalNo,
+    saralId,
+    remarks,
+    remarksNeeded,
+  });
+  const serialNeeded = checks.serialNeeded;
+  const filled = checks.filled;
   const brandName = brands.find((row) => row.id === brandId)?.name || "Oswal";
   const categoryName = categories.find((row) => row.id === categoryId)?.name ?? "";
   const callTypeLabel = BOOK_CALL_TYPES.find((item) => item.id === callType)?.label ?? callType;
   const ticketPreview = `OPL-${yyMMdd(new Date())}-XXX`;
-  const readyToBook = filled === 7
-    && (!serialNeeded || Boolean(serial.trim()) || serialUnavailable)
-    && (!remarksNeeded || Boolean(remarks.trim()))
-    && (!portalRequired || Boolean(portalNo.trim() || saralId.trim()))
+  const openWarning = (warning?.open?.length ?? 0) > 0 ? warning?.reason : null;
+  const readyToBook = checks.ready
     && !gate.blocked
-    && (!warning?.reason || ack || !gate.showOverride);
-  const mobileOk = /^[6-9]\d{9}$/.test(phone);
-  const nameOk = customerName.trim().length >= 2;
-  const serialOk = !serialNeeded || serialUnavailable || Boolean(serial.trim());
-  const card1Left = [mobileOk, nameOk, Boolean(stateId), Boolean(districtId)].filter((ok) => !ok).length;
-  const card2Left = [Boolean(categoryId), Boolean(productId), serialOk, !serialUnavailable || Boolean(serialReason), !portalRequired || Boolean(portalNo.trim() || saralId.trim())].filter((ok) => !ok).length;
-  const card3Left = [Boolean(callType), Boolean(natureId), !remarksNeeded || Boolean(remarks.trim())].filter((ok) => !ok).length;
+    && (!openWarning || ack || !gate.showOverride);
+  const mobileOk = checks.mobileOk;
+  const nameOk = checks.nameOk;
+  const serialOk = checks.serialOk;
+  const card1Left = checks.card1Left;
+  const card2Left = checks.card2Left;
+  const card3Left = checks.card3Left;
+  const portalRequired = checks.portalRequired;
   const fieldTone = (ok: boolean, bad = false) => bad ? "req-bad" : ok ? "req-ok" : "req-empty";
 
   useEffect(() => { mobileRef.current?.focus(); }, []);
@@ -211,8 +228,25 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
   }, [phone, serial, saralId, portalNo, companyId]);
 
   useEffect(() => {
-    if (natureId && !issues.some((row) => row.id === natureId)) setNatureId("");
-  }, [callType, natureId, issues]);
+    if (natureId && !issues.some((row) => row.id === natureId) && !faultQuery) setNatureId("");
+  }, [callType, natureId, issues, faultQuery]);
+
+  useEffect(() => {
+    if (!shouldSuggestDistrictPincodes(stateId, districtId, pincode)) {
+      setSuggestionsForDistrict([]);
+      return;
+    }
+    const stateName = states.find((row) => row.id === stateId)?.name ?? "";
+    const districtName = districts.find((row) => row.id === districtId)?.name ?? "";
+    if (!stateName || !districtName) return;
+    let cancelled = false;
+    void fetch(`/api/desk/pincode?state=${encodeURIComponent(stateName)}&district=${encodeURIComponent(districtName)}`).then(async (response) => {
+      if (!response.ok || cancelled) return;
+      const body = await response.json();
+      if (!cancelled) setSuggestionsForDistrict((body.rows ?? []).slice(0, 8).map((item: { code: string }) => item.code));
+    });
+    return () => { cancelled = true; };
+  }, [stateId, districtId, pincode]);
 
   async function applyPincode(value: string) {
     const code = value.replace(/\D/g, "").slice(0, 6);
@@ -271,16 +305,37 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
     }
   }
 
+  function syncCompanyForCategory(nextCategoryId: string) {
+    const category = categories.find((row) => row.id === nextCategoryId);
+    const match = companyForCategory(category, companies);
+    if (!match || match.id === companyId) {
+      setCompanyNote("");
+      return;
+    }
+    setCompanyId(match.id);
+    const nextOswal = (options.brands as Option[]).find((row) => row.companyId === match.id && row.name.toLowerCase() === "oswal")?.id ?? "";
+    setBrandId(nextOswal);
+    setCompanyNote(`Company set to ${match.shortName || match.name} for ${category?.name}`);
+  }
+
   function chooseCategory(next: string) {
     setCategoryId(next);
     const current = (options.products as Option[]).find((row) => row.id === productId);
-    if (current && next && current.categoryId !== next) setProductId("");
+    if (current && next && current.categoryId && current.categoryId !== next) setProductId("");
+    syncCompanyForCategory(next);
   }
 
   function chooseProduct(next: string) {
     setProductId(next);
     const product = (options.products as Option[]).find((row) => row.id === next);
     if (product?.categoryId) setCategoryId(product.categoryId);
+    if (product?.companyId && product.companyId !== companyId) {
+      const match = companies.find((row) => row.id === product.companyId);
+      if (match) {
+        setCompanyId(match.id);
+        setCompanyNote(`Company set to ${match.shortName || match.name} for ${product.name}`);
+      }
+    }
     if (product) {
       setHpLabel(product.hpLabel || hpFromProductName(product.name) || "");
       setHeadLabel(product.headLabel || "");
@@ -319,9 +374,9 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
       setError("Choose the State and District");
       return;
     }
-    if (!categoryId && !productId) {
+    if (!categoryId || !productId) {
       setPending(false);
-      setError("Choose a product category or pump");
+      setError("Choose the product category and model");
       return;
     }
     if (!natureId) {
@@ -356,7 +411,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
         companyId,
         customerName,
         phone: mobile,
-        address,
+        address: [address.trim(), village.trim()].filter(Boolean).join(", ") || null,
         stateId,
         districtId,
         pincode,
@@ -383,7 +438,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
         portal: portal || null,
         portalNo: tidyCode(portalNo) || null,
         saralId: tidyCode(saralId) || null,
-        schemeName: village || null,
+        schemeName: null,
         msedclConsumerNo: portal === "MSEDCL" ? tidyCode(msedclConsumerNo) || null : null,
         msedclSubdivision: portal === "MSEDCL" ? msedclSubdivision.trim() || null : null,
         msedclVideoNoted: portal === "MSEDCL" ? msedclVideoNoted : false,
@@ -535,7 +590,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
               <label className="field span-8"><span className="field-label req-label">Customer name <i className="req-star">*</i></span><input className={fieldTone(nameOk)} aria-label="Customer name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} required /></label>
               <label className="field span-4"><span className="field-label">Pincode</span><input aria-label="Pincode" className={pinError ? "pin-bad" : pinHint ? "req-ok" : ""} inputMode="numeric" maxLength={6} value={pincode} onChange={(event) => void applyPincode(event.target.value)} />{pinHint && <span className="pill good">{pinHint}</span>}{pinError && <span className="pill bad">{pinError}</span>}{pinNote && <span className="muted">{pinNote}</span>}</label>
               <label className="field span-4"><span className="field-label req-label">State <i className="req-star">*</i></span><select className={fieldTone(Boolean(stateId))} aria-label="State" value={stateId} onChange={(event) => void changeState(event.target.value)} required><option value="">State</option>{states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}</select></label>
-              <label className="field span-4"><span className="field-label req-label">District <i className="req-star">*</i></span><select className={fieldTone(Boolean(districtId))} aria-label="District" value={districtId} onChange={(event) => void changeDistrict(event.target.value)} required><option value="">District</option>{districts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select></label>
+              <label className="field span-4"><span className="field-label req-label">District <i className="req-star">*</i></span><select className={fieldTone(Boolean(districtId))} aria-label="District" value={districtId} onChange={(event) => void changeDistrict(event.target.value)} required disabled={!stateId}><option value="">{stateId ? "District" : "Choose State first"}</option>{districts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select></label>
               <label className="field span-6"><span className="field-label">Village / post office</span>
                 {offices.length > 1 && !villageCustom ? (
                   <select aria-label="Post office" value={offices.includes(village) ? village : ""} onChange={(event) => { if (event.target.value === "__custom") { setVillageCustom(true); setVillage(""); } else setVillage(event.target.value); }}>
@@ -560,7 +615,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
           <section className={`book-card ${card2Left ? "card-pending" : "card-ready"}`}>
             <header className="book-card-head"><span>2</span><div><h2>Product &amp; Govt Portal</h2><p>Category, serial, warranty, and the portal ticket.</p></div><SectionStatus left={card2Left} /></header>
             <div className="book-grid">
-              <label className="field span-4"><span className="field-label req-label">Product category <i className="req-star">*</i></span><select className={fieldTone(Boolean(categoryId))} aria-label="Product category" value={categoryId} onChange={(event) => chooseCategory(event.target.value)}><option value="">Category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+              <label className="field span-4"><span className="field-label req-label">Product category <i className="req-star">*</i></span><select className={fieldTone(Boolean(categoryId))} aria-label="Product category" value={categoryId} onChange={(event) => chooseCategory(event.target.value)}><option value="">Category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>{companyNote && <span className="muted">{companyNote}</span>}</label>
               <label className="field span-4"><span className="field-label req-label">Product / model <i className="req-star">*</i></span><select className={fieldTone(Boolean(productId))} aria-label="Product" value={productId} onChange={(event) => chooseProduct(event.target.value)}><option value="">Product</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
               <label className="field span-4"><span className="field-label">Brand</span><select aria-label="Brand" value={brandId} onChange={(event) => setBrandId(event.target.value)}><option value="">Brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
               <label className="field span-4"><span className="field-label">HP / capacity</span><input aria-label="HP or capacity" value={hpLabel} onChange={(event) => setHpLabel(event.target.value)} /></label>
@@ -608,6 +663,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
                   {BOOK_CALL_TYPES.map((item) => <button type="button" key={item.id} className={callType === item.id ? "on" : ""} onClick={() => changeCallType(item.id)}>{item.label}</button>)}
                 </div>
               </div>
+              <label className="field"><span className="field-label">Search faults</span><input aria-label="Search faults" value={faultQuery} onChange={(event) => setFaultQuery(event.target.value)} placeholder="Search a fault, including older combined names" /></label>
               <label className="field"><span className="field-label req-label">Related issue / fault <i className="req-star">*</i></span>
                 <select className={fieldTone(Boolean(natureId))} aria-label="Issue or fault" value={natureId} onChange={(event) => setNatureId(event.target.value)} required>
                   <option value="">Choose issue</option>
@@ -626,9 +682,9 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
                 <h2>Live Ticket Summary</h2>
                 <p className="mono muted">{ticketPreview}</p>
               </div>
-              <span className={`pill ${readyToBook ? "good" : "warn"}`}>{readyToBook ? "✓ Ready" : "Pending"} · {filled}/7</span>
+              <span className={`pill ${readyToBook ? "good" : "warn"}`}>{readyToBook ? "✓ Ready" : "Pending"} · {filled}/{checks.total}</span>
             </header>
-            <div className="progress-track" aria-hidden><span style={{ width: `${(filled / 7) * 100}%` }} /></div>
+            <div className="progress-track" aria-hidden><span style={{ width: `${(filled / checks.total) * 100}%` }} /></div>
             <section className={`live-mini ${card1Left ? "pending" : "ready"}`}>
               <h3>Customer &amp; Location <span className={`pill ${card1Left ? "warn" : "good"}`}>{card1Left ? "Pending" : "✓ Ready"}</span></h3>
               <dl className="info-rows">

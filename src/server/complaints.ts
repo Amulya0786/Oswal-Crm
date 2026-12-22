@@ -15,7 +15,7 @@ import { assessSla } from "@/lib/sla";
 import { loadRiskContext } from "./query";
 import { displayPhone } from "@/lib/mask";
 import { formatDay } from "@/lib/time";
-import { inferPortal, isPortalTicket, normalizePortal } from "@/lib/portal";
+import { isPortalTicket, normalizePortal } from "@/lib/portal";
 import { becameReassigned } from "@/lib/reassign";
 import type { SessionUser } from "@/lib/types";
 import { parseTicketNo } from "@/lib/ticket";
@@ -377,19 +377,11 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         schemeName: clean(input.schemeName),
         email: clean(input.email),
         purchaseDate: parseDeskDate(clean(input.purchaseDate)),
-        portal: normalizePortal(input.portal) ?? inferPortal({
-          schemeName: input.schemeName,
-          stateName: state.name,
-          callType: input.callType,
-          source,
-          requestSubtype: input.requestSubtype,
-          subType: input.subType,
-          saralId: input.saralId,
-          msedclRequestNo: input.msedclRequestNo,
-          msedclStatus: input.msedclStatus,
-          msedclConsumerNo: input.msedclConsumerNo,
-          msedclSubdivision: input.msedclSubdivision,
-        }),
+        portal: (() => {
+          const chosen = normalizePortal(input.portal);
+          if (!chosen || chosen === "NONE") return "NONE";
+          return chosen;
+        })(),
         portalNo: tidyCode(input.portalNo) || tidyCode(input.msedclRequestNo) || null,
         portalStatus: clean(input.portalStatus) ?? clean(input.msedclStatus),
         subType: clean(input.subType),

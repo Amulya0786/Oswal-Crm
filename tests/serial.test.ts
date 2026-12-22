@@ -51,6 +51,17 @@ describe("serial at booking", () => {
     }, now);
     expect(hit.blocking[0]?.ticketNo).toBe("OPL261101001");
     expect(hit.sameDay).toHaveLength(1);
+    const closedSameDay = bookingConflicts([{ ...rows[0], status: "CLOSED", closedAt: now }], {
+      phone: "9811111111",
+      serialNo: null,
+      customerName: "ramesh kumar",
+      productId: "p1",
+      districtId: "d1",
+      companyId: "co",
+    }, now);
+    expect(closedSameDay.blocking).toHaveLength(0);
+    expect(closedSameDay.sameDay).toHaveLength(0);
+    expect(closedSameDay.reason).toBeNull();
     const otherDistrict = bookingConflicts(rows, {
       phone: "9811111111",
       serialNo: null,

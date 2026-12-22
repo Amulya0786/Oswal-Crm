@@ -92,4 +92,13 @@ describe("portal inference", () => {
     expect(inferPortal({ schemeName: "KUSUM" })).toBeNull();
     expect(inferPortal({ schemeName: "PM-KUSUM" })).toBe("PM_KUSUM");
   });
+
+  it("does not turn a Direct Haryana or Karnataka booking into a portal ticket", async () => {
+    const { normalizePortal } = await import("@/lib/portal");
+    expect(normalizePortal("")).toBeNull();
+    expect(normalizePortal("Direct")).toBe("NONE");
+    const source = await import("node:fs").then((fs) => fs.readFileSync(new URL("../src/server/complaints.ts", import.meta.url), "utf8"));
+    expect(source).toContain('if (!chosen || chosen === "NONE") return "NONE"');
+    expect(source).not.toContain("inferPortal(");
+  });
 });

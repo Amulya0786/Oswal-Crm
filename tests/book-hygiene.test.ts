@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { classifyLookup } from "../src/lib/intake-parser";
 import {
+  bookCardChecks,
   canAssignOnDesk,
   canUseWhatsApp,
+  companyForCategory,
   issuesForCallType,
+  productFitsCategory,
   serialRequiredFor,
+  shouldSuggestDistrictPincodes,
   tidyCode,
   tidyMobileInput,
 } from "../src/lib/book-hygiene";
@@ -33,6 +37,11 @@ describe("book hygiene", () => {
     expect(issuesForCallType(issues, "INSTALLATION").map((row) => row.name)).toEqual(["Installation pending", "Other"]);
     expect(issuesForCallType(issues, "INSURANCE").map((row) => row.name)).toEqual(["Motor burnt", "Other"]);
     expect(issuesForCallType(issues, "BREAKDOWN").map((row) => row.name)).toEqual(["No water", "Motor burnt", "Other"]);
+    const mixed = [...issues, { id: "6", name: "App not working,Others" }, { id: "7", name: "Pumpset Theft" }, { id: "8", name: "Pipe Damaged" }];
+    expect(issuesForCallType(mixed, "BREAKDOWN").map((row) => row.name)).toEqual(["No water", "Motor burnt", "Other", "Pumpset Theft", "Pipe Damaged"]);
+    expect(issuesForCallType(mixed, "BREAKDOWN", "app not").map((row) => row.name)).toEqual(["App not working,Others"]);
+    expect(issuesForCallType(mixed, "INSURANCE").map((row) => row.name)).toContain("Pumpset Theft");
+    expect(issuesForCallType(mixed, "INSTALLATION").map((row) => row.name)).toContain("Pipe Damaged");
   });
 
   it("requires a serial for breakdown and insurance only", () => {
@@ -49,5 +58,51 @@ describe("book hygiene", () => {
     expect(canAssignOnDesk("AREA_MANAGER")).toBe(true);
     expect(canUseWhatsApp("CALL_CENTRE")).toBe(false);
     expect(canUseWhatsApp("ADMIN")).toBe(true);
+  });
+
+  it("keeps Card 2 and the live summary on the same required count", () => {
+    const checks = bookCardChecks({
+      phone: "9812345678",
+      customerName: "Ramesh Kumar",
+      stateId: "st",
+      districtId: "di",
+      categoryId: "solar",
+      productId: "",
+      callType: "BREAKDOWN",
+      natureId: "fault",
+      serial: "",
+      serialUnavailable: false,
+      serialReason: "STICKER_MISSING",
+      portal: "",
+      portalNo: "",
+      saralId: "",
+      remarks: "",
+      remarksNeeded: false,
+    });
+    expect(checks.card2Left).toBe(2);
+    expect(checks.ready).toBe(false);
+    expect(checks.filled).toBe(checks.total - checks.card1Left - checks.card2Left - checks.card3Left);
+  });
+
+  it("shows an unlinked Solar Submersible Pump under the Solar category", () => {
+    expect(productFitsCategory(
+      { name: "Solar Submersible Pump", categoryId: null, companyId: "pumps" },
+      { id: "solar", name: "Solar" },
+      "pumps",
+    )).toBe(true);
+  });
+
+  it("switches company when Insurance belongs to Oswal Solar", () => {
+    const company = companyForCategory(
+      { name: "Insurance", companyCode: "SOLAR" },
+      [{ id: "pumps", code: "PUMPS", shortName: "Oswal Pumps" }, { id: "solar", code: "SOLAR", shortName: "Oswal Solar" }],
+    );
+    expect(company?.id).toBe("solar");
+  });
+
+  it("asks for district pincodes as soon as State and District are set and Pincode is blank", () => {
+    expect(shouldSuggestDistrictPincodes("st", "di", "")).toBe(true);
+    expect(shouldSuggestDistrictPincodes("st", "di", "152123")).toBe(false);
+    expect(shouldSuggestDistrictPincodes("", "di", "")).toBe(false);
   });
 });

@@ -173,7 +173,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
               {complaint.saralId && <div><dt>Saral ID</dt><dd>{complaint.saralId}</dd></div>}
               {complaint.msedclConsumerNo && <div><dt>MSEDCL Consumer No.</dt><dd>{complaint.msedclConsumerNo}</dd></div>}
               {complaint.msedclSubdivision && <div><dt>Subdivision</dt><dd>{complaint.msedclSubdivision}</dd></div>}
-              {complaint.problemNote && <div><dt>Portal / claim notes</dt><dd>{complaint.problemNote}</dd></div>}
+              {complaint.problemNote && <div><dt>{isPortalTicket(complaint.portal) ? "Portal / claim notes" : "Remarks / Problem notes"}</dt><dd>{complaint.problemNote}</dd></div>}
               <div><dt>Portal Sync</dt><dd>{mismatch ? <span className="pill warn">Mismatch</span> : <span className="pill good">{complaint.portalStatus || complaint.msedclStatus || "In sync"}</span>}</dd></div>
             </dl>
           </section>

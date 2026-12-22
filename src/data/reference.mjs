@@ -140,6 +140,18 @@ export const NATURES = [
   "Installation pending",
   "Warranty inspection",
   "Scheme inspection",
+  "Pipe Damaged",
+  "Site Not Ready",
+  "Civil Work Pending",
+  "Borewell Issue",
+  "Material Short / Damaged",
+  "Commissioning Pending",
+  "Natural Disaster Issue",
+  "Pumpset Theft",
+  "Panel Theft / Damage",
+  "Wire / Cable Theft",
+  "Lightning / Storm Damage",
+  "Fire Damage",
   "Other",
 ];
 

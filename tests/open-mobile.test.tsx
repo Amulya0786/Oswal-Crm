@@ -140,4 +140,22 @@ describe("book complaint screen", () => {
     expect(html.match(/<button class="btn log-complaint"[^>]*>/)?.[0] ?? "").not.toContain("disabled");
     expect(bookingUiGate(0, null)).toMatchObject({ blocked: false, pill: "No open duplicate" });
   });
+
+  it("does not offer Override after a closed same-day complaint", () => {
+    const html = renderToStaticMarkup(createElement(BookForm, {
+      options,
+      scope: "c1",
+      seed: {
+        warning: { reason: "Same-day duplicate of OPL-OLD", open: [] },
+        history: {
+          customerId: "cust-1",
+          name: "Closed Case",
+          complaints: [{ ticketNo: "OPL-OLD", status: "CLOSED", bookDate: "2026-12-21T04:00:00.000Z", technician: null, problem: "Motor" }],
+        },
+      },
+    }));
+    expect(html).not.toContain("Override");
+    expect(html).not.toContain("Previous ticket closed wrongly");
+    expect(html.match(/<button class="btn log-complaint"[^>]*>/)?.[0] ?? "").not.toContain("disabled");
+  });
 });

@@ -6,9 +6,39 @@ export const BOOK_CALL_TYPES = [
   { id: "INSTALLATION", label: "Installation" },
 ] as const;
 
-const INSTALL_ISSUES = new Set(["installation pending", "other"]);
-const INSURANCE_ISSUES = new Set(["motor burnt", "panel fault", "cable fault", "leakage", "pump not starting", "other"]);
+export const INSTALL_FAULTS = [
+  "Installation pending",
+  "Pipe Damaged",
+  "Site Not Ready",
+  "Civil Work Pending",
+  "Borewell Issue",
+  "Material Short / Damaged",
+  "Commissioning Pending",
+  "Other",
+] as const;
+
+export const INSURANCE_FAULTS = [
+  "Motor burnt",
+  "Panel fault",
+  "Cable fault",
+  "Leakage",
+  "Pump not starting",
+  "Natural Disaster Issue",
+  "Pumpset Theft",
+  "Panel Theft / Damage",
+  "Wire / Cable Theft",
+  "Lightning / Storm Damage",
+  "Fire Damage",
+  "Other",
+] as const;
+
+const INSTALL_ISSUES = new Set(INSTALL_FAULTS.map((name) => name.toLowerCase()));
+const INSURANCE_ISSUES = new Set(INSURANCE_FAULTS.map((name) => name.toLowerCase()));
 const HIDDEN_BREAKDOWN = new Set(["installation pending", "scheme inspection"]);
+
+export function isLegacyComboFault(name: string | null | undefined) {
+  return String(name ?? "").includes(",");
+}
 
 export function tidyMobileInput(value: string) {
   let digits = String(value ?? "").replace(/\D/g, "");
@@ -21,11 +51,95 @@ export function tidyCode(value: string | null | undefined) {
   return String(value ?? "").trim().toUpperCase();
 }
 
-export function issuesForCallType<T extends { name: string }>(issues: T[], callType: string) {
+export function issuesForCallType<T extends { name: string }>(issues: T[], callType: string, query = "") {
   const named = (row: T) => row.name.trim().toLowerCase();
-  if (callType === "INSTALLATION") return issues.filter((row) => INSTALL_ISSUES.has(named(row)));
-  if (callType === "INSURANCE") return issues.filter((row) => INSURANCE_ISSUES.has(named(row)));
-  return issues.filter((row) => !HIDDEN_BREAKDOWN.has(named(row)));
+  const needle = query.trim().toLowerCase();
+  const scoped = callType === "INSTALLATION"
+    ? issues.filter((row) => INSTALL_ISSUES.has(named(row)))
+    : callType === "INSURANCE"
+      ? issues.filter((row) => INSURANCE_ISSUES.has(named(row)))
+      : issues.filter((row) => !HIDDEN_BREAKDOWN.has(named(row)));
+  const searched = needle ? scoped.filter((row) => named(row).includes(needle)) : scoped;
+  if (needle) return searched;
+  return searched.filter((row) => !isLegacyComboFault(row.name));
+}
+
+export type BookCheckInput = {
+  phone: string;
+  customerName: string;
+  stateId: string;
+  districtId: string;
+  categoryId: string;
+  productId: string;
+  callType: string;
+  natureId: string;
+  serial: string;
+  serialUnavailable: boolean;
+  serialReason: string;
+  portal: string;
+  portalNo: string;
+  saralId: string;
+  remarks: string;
+  remarksNeeded: boolean;
+};
+
+export function bookCardChecks(input: BookCheckInput) {
+  const serialNeeded = serialRequiredFor(input.callType);
+  const portalRequired = Boolean(input.portal);
+  const mobileOk = /^[6-9]\d{9}$/.test(input.phone);
+  const nameOk = input.customerName.trim().length >= 2;
+  const serialOk = !serialNeeded || input.serialUnavailable || Boolean(input.serial.trim());
+  const card1 = [mobileOk, nameOk, Boolean(input.stateId), Boolean(input.districtId)];
+  const card2 = [
+    Boolean(input.categoryId),
+    Boolean(input.productId),
+    serialOk,
+    !input.serialUnavailable || Boolean(input.serialReason),
+    !portalRequired || Boolean(input.portalNo.trim() || input.saralId.trim()),
+  ];
+  const card3 = [Boolean(input.callType), Boolean(input.natureId), !input.remarksNeeded || Boolean(input.remarks.trim())];
+  const left = (rows: boolean[]) => rows.filter((ok) => !ok).length;
+  const total = card1.length + card2.length + card3.length;
+  const missing = left(card1) + left(card2) + left(card3);
+  return {
+    mobileOk,
+    nameOk,
+    serialOk,
+    serialNeeded,
+    portalRequired,
+    card1Left: left(card1),
+    card2Left: left(card2),
+    card3Left: left(card3),
+    filled: total - missing,
+    total,
+    ready: missing === 0,
+  };
+}
+
+export function companyForCategory(
+  category: { companyCode?: string | null; name?: string } | undefined,
+  companies: { id: string; code?: string; name?: string; shortName?: string }[],
+) {
+  const code = String(category?.companyCode ?? "").toUpperCase();
+  if (!code) return null;
+  return companies.find((row) => String(row.code ?? "").toUpperCase() === code) ?? null;
+}
+
+export function shouldSuggestDistrictPincodes(stateId: string, districtId: string, pincode: string) {
+  return Boolean(stateId && districtId && !pincode);
+}
+
+export function productFitsCategory(
+  product: { categoryId?: string | null; name: string; companyId?: string },
+  category: { id: string; name: string } | undefined,
+  companyId?: string,
+) {
+  if (companyId && product.companyId && product.companyId !== companyId) return false;
+  if (!category) return true;
+  if (product.categoryId) return product.categoryId === category.id;
+  const productName = product.name.trim().toLowerCase();
+  const categoryName = category.name.trim().toLowerCase();
+  return Boolean(categoryName) && (productName.includes(categoryName) || categoryName.includes(productName));
 }
 
 export function canAssignOnDesk(role: string | null | undefined) {
