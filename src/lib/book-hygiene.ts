@@ -136,10 +136,15 @@ export function productFitsCategory(
 ) {
   if (companyId && product.companyId && product.companyId !== companyId) return false;
   if (!category) return true;
-  if (product.categoryId) return product.categoryId === category.id;
   const productName = product.name.trim().toLowerCase();
   const categoryName = category.name.trim().toLowerCase();
-  return Boolean(categoryName) && (productName.includes(categoryName) || categoryName.includes(productName));
+  if (categoryName === "installation" || categoryName === "insurance") return true;
+  if (product.categoryId && product.categoryId === category.id) return true;
+  if (categoryName && (productName.includes(categoryName) || categoryName.includes(productName))) return true;
+  if (categoryName === "solar" && productName.includes("solar")) return true;
+  if (categoryName === "domestic" && /(domestic|mini|submersible|monoblock|openwell|agriculture|priming)/.test(productName)) return true;
+  if (categoryName.includes("wire") && /(solar|wire|cable)/.test(productName)) return true;
+  return false;
 }
 
 export function canAssignOnDesk(role: string | null | undefined) {

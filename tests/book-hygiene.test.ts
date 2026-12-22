@@ -86,8 +86,13 @@ describe("book hygiene", () => {
 
   it("shows an unlinked Solar Submersible Pump under the Solar category", () => {
     expect(productFitsCategory(
-      { name: "Solar Submersible Pump", categoryId: null, companyId: "pumps" },
+      { name: "Solar Submersible Pump", categoryId: "submersible", companyId: "pumps" },
       { id: "solar", name: "Solar" },
+      "pumps",
+    )).toBe(true);
+    expect(productFitsCategory(
+      { name: "Solar pump 5 HP", categoryId: "solar-pump", companyId: "pumps" },
+      { id: "insurance", name: "Insurance" },
       "pumps",
     )).toBe(true);
   });

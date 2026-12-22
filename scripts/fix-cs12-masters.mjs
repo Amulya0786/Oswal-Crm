@@ -22,7 +22,8 @@ function nameMatches(productName, categoryName) {
   if (!product || !category) return false;
   if (product.includes(category) || category.includes(product)) return true;
   if (category.startsWith("solar") && product.includes("solar") && !product.includes("panel") && !product.includes("inverter")) return true;
-  if (category.startsWith("domestic") && /(domestic|submersible|monoblock|openwell)/.test(product)) return true;
+  if (category.startsWith("domestic") && /(domestic|mini|submersible|monoblock|openwell|agriculture|priming)/.test(product)) return true;
+  if ((category === "solar" || category.startsWith("solar panel")) && /(module|panel)/.test(product)) return true;
   if (category.includes("wire") && /(wire|cable)/.test(product)) return true;
   if (category.startsWith("insurance") && product.includes("insurance")) return true;
   if (category.startsWith("installation") && product.includes("install")) return true;
@@ -46,11 +47,10 @@ export async function fixCs12Masters(prisma) {
       orderBy: { _count: { categoryId: "desc" } },
       take: 1,
     });
-    let category = votes[0]?.categoryId ? categories.find((row) => row.id === votes[0].categoryId) : undefined;
-    if (!category) {
-      const matches = categories.filter((row) => nameMatches(product.name, row.name)).sort((a, b) => b.name.length - a.name.length);
-      category = matches[0];
-    }
+    const named = categories.filter((row) => nameMatches(product.name, row.name)).sort((a, b) => b.name.length - a.name.length);
+    const solar = categories.find((row) => row.name.toLowerCase() === "solar");
+    let category = product.name.toLowerCase().includes("solar") && solar ? solar : named[0];
+    if (!category && votes[0]?.categoryId) category = categories.find((row) => row.id === votes[0].categoryId);
     if (!category) continue;
     const companyId = companyByCode.get(category.companyCode) ?? product.companyId;
     const clash = companyId !== product.companyId
@@ -61,6 +61,18 @@ export async function fixCs12Masters(prisma) {
       data: { categoryId: category.id, ...(clash ? {} : { companyId }) },
     });
     linked += 1;
+  }
+  const solarCategory = categories.find((row) => row.name.toLowerCase() === "solar");
+  const wireTheft = categories.find((row) => row.name.toLowerCase() === "solar-wire theft");
+  if (solarCategory && wireTheft) {
+    const misplaced = await prisma.product.findMany({
+      where: { categoryId: wireTheft.id, name: { contains: "solar", mode: "insensitive" } },
+      select: { id: true },
+    });
+    for (const product of misplaced) {
+      await prisma.product.update({ where: { id: product.id }, data: { categoryId: solarCategory.id } });
+      linked += 1;
+    }
   }
   let faults = 0;
   for (const name of FAULTS) {

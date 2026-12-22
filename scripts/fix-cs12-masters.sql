@@ -49,11 +49,20 @@ FROM "Category" AS c
 WHERE p."categoryId" IS NULL
   AND (
     (c.name ILIKE 'solar%' AND p.name ILIKE '%solar%' AND p.name NOT ILIKE '%panel%' AND p.name NOT ILIKE '%inverter%')
-    OR (c.name ILIKE 'domestic%' AND (p.name ILIKE '%domestic%' OR p.name ILIKE '%submersible%' OR p.name ILIKE '%monoblock%' OR p.name ILIKE '%openwell%'))
+    OR (c.name ILIKE 'domestic%' AND (p.name ILIKE '%domestic%' OR p.name ILIKE '%mini%' OR p.name ILIKE '%submersible%' OR p.name ILIKE '%monoblock%' OR p.name ILIKE '%openwell%' OR p.name ILIKE '%agriculture%' OR p.name ILIKE '%priming%'))
+    OR (c.name ILIKE 'solar' AND (p.name ILIKE '%solar%' OR p.name ILIKE '%module%' OR p.name ILIKE '%panel%'))
     OR (c.name ILIKE 'insurance%' AND p.name ILIKE '%insurance%')
     OR (c.name ILIKE 'installation%' AND p.name ILIKE '%install%')
     OR (c.name ILIKE '%wire%theft%' AND (p.name ILIKE '%wire%' OR p.name ILIKE '%cable%'))
   );
+
+UPDATE "Product" AS p
+SET "categoryId" = solar.id
+FROM "Category" AS solar, "Category" AS theft
+WHERE solar.name ILIKE 'solar'
+  AND theft.name ILIKE 'solar-wire theft'
+  AND p."categoryId" = theft.id
+  AND p.name ILIKE '%solar%';
 
 INSERT INTO "ComplaintIssue" (id, name, active, "requiresVideo", "requiresInsuranceDocs", "resolutionCodes", "updatedAt")
 SELECT
