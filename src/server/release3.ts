@@ -101,7 +101,7 @@ export async function release3(method: string, head: string, id: string | undefi
     const visible = alertScope(user);
     const filtered = alertScope(user, kind, stateId);
     const [alertRows, kinds, states] = await Promise.all([
-      prisma.deskAlert.findMany({ where: filtered, orderBy: { createdAt: "desc" }, take: 200 }),
+      prisma.deskAlert.findMany({ where: filtered, orderBy: { createdAt: "desc" }, take: Math.min(500, Math.max(40, Number(url.searchParams.get("limit") ?? 40) || 40)) }),
       prisma.deskAlert.groupBy({ by: ["kind"], where: visible, _count: true }),
       prisma.state.findMany({
         where: user.role === "STATE_HEAD" ? { id: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {},
@@ -125,7 +125,7 @@ export async function release3(method: string, head: string, id: string | undefi
     return json({
       unread,
       matched: live.length,
-      rows: live.slice(0, 40),
+      rows: live,
       kinds: kinds.map((row) => ({ kind: row.kind, count: row._count })),
       states,
     });
@@ -175,7 +175,17 @@ export async function release3(method: string, head: string, id: string | undefi
       prisma.complaint.count({ where }),
     ]);
     const { canonicalDistrictName } = await import("@/lib/india-post-places");
-    return json({ rows: rows.map((row) => ({ ...row, districtName: canonicalDistrictName(row.stateName, row.districtName) || row.districtName })), page, pageSize, total });
+    const engineers = await prisma.engineer.findMany({ where: { active: true }, select: { district: { select: { name: true } }, state: { select: { name: true } } } });
+    const covered = new Set(engineers.map((engineer) => `${engineer.state?.name ?? ""}|${canonicalDistrictName(engineer.state?.name, engineer.district?.name) || engineer.district?.name || ""}`));
+    return json({
+      rows: rows.map((row) => {
+        const districtName = canonicalDistrictName(row.stateName, row.districtName) || row.districtName;
+        return { ...row, districtName, engineersInDistrict: districtName && covered.has(`${row.stateName ?? ""}|${districtName}`) ? 1 : 0 };
+      }),
+      page,
+      pageSize,
+      total,
+    });
   }
   if (head === "assign" && method === "POST") {
     if (!user.caps.assign) return json({ error: "You cannot assign" }, 403);

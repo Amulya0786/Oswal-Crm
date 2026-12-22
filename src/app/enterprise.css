@@ -403,7 +403,7 @@ td a, table td a { color: #0f766e; }
 .filters-views { position: relative; }
 .filters-views summary { list-style: none; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; white-space: nowrap; }
 .filters-views { position: relative; }
-.filters-pop { position: absolute; left: 0; right: auto; top: calc(100% + 6px); z-index: 20; width: min(420px, calc(100vw - 280px)); max-width: calc(100vw - 32px); display: grid; gap: 8px; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+.filters-pop { position: fixed; right: 16px; left: auto; top: 132px; z-index: 40; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 156px); overflow: auto; display: grid; gap: 8px; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
 .complaint-grid .mono, .complaint-grid a.mono { white-space: nowrap; }
 .desk-pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .filters-pop label, .save-view { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }

@@ -50,7 +50,6 @@ export async function listAssignableEngineers(user: { role: string; companyIds: 
       district: { select: { name: true } },
       state: { select: { name: true } },
     },
-    take: 800,
   });
   const stats = await engineerStats();
   const { canonicalDistrictName } = await import("@/lib/india-post-places");

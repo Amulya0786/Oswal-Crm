@@ -29,6 +29,17 @@ const DISTRICT_ALIASES: Record<string, Record<string, string>> = {
     gulbarga: "Kalaburagi",
     kalaburagi: "Kalaburagi",
   },
+  haryana: {
+    "charki dadri": "Charkhi Dadri",
+    "charkhi dadri": "Charkhi Dadri",
+  },
+  punjab: {
+    "sas nagar": "S.A.S. Nagar",
+    "s a s nagar": "S.A.S. Nagar",
+    "s.a.s nagar": "S.A.S. Nagar",
+    "s.a.s. nagar": "S.A.S. Nagar",
+    mohali: "S.A.S. Nagar",
+  },
   "madhya pradesh": {
     "agar malwa": "Agar Malwa",
     agarmalwa: "Agar Malwa",
@@ -39,7 +50,7 @@ const DISTRICT_ALIASES: Record<string, Record<string, string>> = {
 };
 
 function key(value: string | null | undefined) {
-  return String(value ?? "").trim().toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+  return String(value ?? "").trim().toLowerCase().replace(/[.]/g, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ");
 }
 
 export function canonicalStateName(state: string | null | undefined) {

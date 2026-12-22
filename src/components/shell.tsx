@@ -63,7 +63,7 @@ const GROUPS = [
     { href: "/complaints?archived=only", label: "Archived", icon: ClipboardList },
     { href: "/complaints?status=CLOSED_UNVERIFIED", label: "Closed unverified", icon: ClipboardList },
     { href: "/complaints?status=PENDING_CLOSURE", label: "Pending closure approval", icon: ClipboardList },
-    { href: "/assign", label: "Assignment Desk", icon: ClipboardList },
+    { href: "/assign", label: "Assignments", icon: ClipboardList },
     { href: "/customers", label: "Customers", icon: Users },
     { href: "/expenses", label: "Expenses", icon: ClipboardList },
     { href: "/leave", label: "Leave", icon: Clock },

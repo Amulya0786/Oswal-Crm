@@ -32,7 +32,7 @@ async function loadCounters(user: SessionUser, scope: string, kind: "state" | "b
   const start7 = midnightShift(now, -7);
   const start15 = midnightShift(now, -15);
   const start30 = midnightShift(now, -30);
-  return prisma.$queryRaw<CounterRow[]>`
+  const rows = await prisma.$queryRaw<CounterRow[]>`
     SELECT ${id} AS id, ${label} AS label,
       COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."bookDate" >= ${start7} AND c."bookDate" < ${tomorrow})::int AS b07,
       COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."bookDate" >= ${start15} AND c."bookDate" < ${start7})::int AS b815,
@@ -49,6 +49,26 @@ async function loadCounters(user: SessionUser, scope: string, kind: "state" | "b
     ORDER BY "totalPending" DESC
     LIMIT 80
   `;
+  if (kind !== "district") return rows;
+  const { canonicalDistrictName } = await import("@/lib/india-post-places");
+  const merged = new Map<string, CounterRow>();
+  for (const row of rows) {
+    const [district, state] = row.label.split(", ");
+    const label = `${canonicalDistrictName(state, district) || district}, ${state ?? ""}`.replace(/, $/, "");
+    const current = merged.get(label);
+    if (!current) merged.set(label, { ...row, label });
+    else {
+      current.b07 += Number(row.b07);
+      current.b815 += Number(row.b815);
+      current.b1630 += Number(row.b1630);
+      current.b30 += Number(row.b30);
+      current.pendingToday += Number(row.pendingToday);
+      current.closedToday += Number(row.closedToday);
+      current.happyToday += Number(row.happyToday);
+      current.totalPending += Number(row.totalPending);
+    }
+  }
+  return [...merged.values()];
 }
 
 export function ticketCounters(user: SessionUser, scope: string, kind: "state" | "brand" | "district") {

@@ -2,6 +2,7 @@ import { prisma } from "./db";
 import { HttpError } from "./http";
 import { mergeCustomers } from "./link";
 import type { SessionUser } from "@/lib/types";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 
 export async function listCustomersMaster(q?: string, user?: SessionUser) {
   const customers = await prisma.customer.findMany({
@@ -20,7 +21,7 @@ export async function listCustomersMaster(q?: string, user?: SessionUser) {
     name: row.name,
     phone: row.phone,
     saralId: row.complaints.find((item) => item.saralId)?.saralId ?? row.complaints.find((item) => item.portalNo)?.portalNo ?? "",
-    district: row.district?.name ?? "",
+    district: canonicalDistrictName(row.state?.name, row.district?.name) || row.district?.name || "",
     state: row.state?.name ?? "",
     serials: row.assets.map((asset) => asset.serialNorm).filter(Boolean).join(", "),
     total: row.complaints.length,

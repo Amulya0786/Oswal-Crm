@@ -130,6 +130,19 @@ async function findLoginUser(identifier: string) {
   const normalized = raw.toLowerCase();
   const byEmail = await prisma.user.findUnique({ where: { email: normalized }, include: userInclude });
   if (byEmail || normalized.includes("@")) return byEmail;
+  const digits = raw.replace(/\D/g, "").slice(-10);
+  if (/^[6-9]\d{9}$/.test(digits)) {
+    const byPhone = await prisma.user.findMany({
+      where: {
+        role: "TECHNICIAN",
+        active: true,
+        OR: [{ phone: { contains: digits } }, { email: `${digits}@oswal.local` }, { engineer: { phone: { contains: digits } } }],
+      },
+      include: userInclude,
+      take: 2,
+    });
+    if (byPhone.length === 1) return byPhone[0];
+  }
   const byName = await prisma.user.findMany({
     where: { name: { equals: raw, mode: "insensitive" } },
     include: userInclude,

@@ -16,11 +16,13 @@ export function AlertBell() {
   const [states, setStates] = useState<StateOption[]>([]);
   const [kind, setKind] = useState("");
   const [stateId, setStateId] = useState("");
+  const [limit, setLimit] = useState(40);
 
-  async function load(nextKind = kind, nextState = stateId) {
+  async function load(nextKind = kind, nextState = stateId, nextLimit = limit) {
     const params = new URLSearchParams();
     if (nextKind) params.set("kind", nextKind);
     if (nextState) params.set("stateId", nextState);
+    params.set("limit", String(nextLimit));
     const response = await fetch(`/api/desk/alerts?${params.toString()}`);
     if (!response.ok) return;
     const body = await response.json();
@@ -51,7 +53,7 @@ export function AlertBell() {
       {open && (
         <div className="user-pop alert-pop">
           <div className="alert-tools">
-            <span>{matched} unread{kind || stateId ? " in this filter" : ""}</span>
+            <span>{kind || stateId ? matched : unread} unread{kind || stateId ? " in this filter" : ""}</span>
             <select aria-label="Alert type" value={kind} onChange={(event) => { setKind(event.target.value); void load(event.target.value, stateId); }}>
               <option value="">All types</option>
               {kinds.map((item) => <option key={item.kind} value={item.kind}>{item.kind} ({item.count})</option>)}
@@ -72,6 +74,9 @@ export function AlertBell() {
               }}>Done</button>
             </div>
           ))}
+          {rows.length < (kind || stateId ? matched : unread) && (
+            <button type="button" className="btn line" onClick={() => { const next = limit + 40; setLimit(next); void load(kind, stateId, next); }}>Load more</button>
+          )}
         </div>
       )}
     </div>

@@ -94,15 +94,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>State</th><th>Open</th><th>Overdue</th><th>Assigned</th><th>Unassigned</th></tr></thead>
+              <thead><tr><th>State</th><th>Total Pending</th><th>Unassigned</th><th>Assigned</th><th>Pending</th><th>Overdue</th></tr></thead>
               <tbody>
                 {places.map((row) => (
                   <tr key={row.label}>
                     <td data-label="State"><Link href={`/complaints?statusGroup=active&state=${encodeURIComponent(row.label)}`}>{row.label}</Link></td>
-                    <td className="num" data-label="Open">{formatNumber(row.open)}</td>
-                    <td className={`num ${row.overdue > 0 ? "heat-red" : ""}`} data-label="Overdue">{formatNumber(row.overdue)}</td>
-                    <td className="num" data-label="Assigned">{formatNumber(row.assigned ?? 0)}</td>
+                    <td className="num" data-label="Total Pending">{formatNumber(row.open)}</td>
                     <td className="num" data-label="Unassigned">{formatNumber(row.unassigned ?? 0)}</td>
+                    <td className="num" data-label="Assigned">{formatNumber(row.assigned ?? 0)}</td>
+                    <td className="num" data-label="Pending">{formatNumber(row.held ?? 0)}</td>
+                    <td className={`num ${row.overdue > 0 ? "heat-red" : ""}`} data-label="Overdue">{formatNumber(row.overdue)}</td>
                   </tr>
                 ))}
               </tbody>

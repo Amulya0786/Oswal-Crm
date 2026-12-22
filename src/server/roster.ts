@@ -34,8 +34,10 @@ export async function listRoster(kind?: string, user?: SessionUser) {
     _count: { _all: true },
   });
   const loadMap = new Map(loads.map((row) => [row.engineerId, row._count._all]));
+  const { canonicalDistrictName } = await import("@/lib/india-post-places");
   return rows.map((row) => ({
     ...row,
+    district: row.district ? { ...row.district, name: canonicalDistrictName(row.state?.name, row.district.name) || row.district.name } : row.district,
     openLoad: loadMap.get(row.id) ?? 0,
     loginEmail: row.login?.email ?? null,
   }));
@@ -106,21 +108,32 @@ export async function createStaffLogin(user: SessionUser, engineerId: string) {
   const staff = await prisma.engineer.findUnique({ where: { id: engineerId }, include: { login: true } });
   if (!staff) throw new HttpError(404, "Staff record not found");
   if (staff.login) return { id: staff.login.id, email: staff.login.email, created: false };
-  const email = (staff.email || `${(staff.employeeCode || staff.id).toLowerCase()}@oswal.local`).toLowerCase();
+  const role = roleFromDesignation(staff.designation || staff.kind);
+  const phone = String(staff.phone ?? "").replace(/\D/g, "").slice(-10);
+  let email = (staff.email || "").trim().toLowerCase();
+  if (!email && staff.employeeCode) email = `${staff.employeeCode.toLowerCase()}@oswal.local`;
+  if (!email && /^[6-9]\d{9}$/.test(phone)) email = `${phone}@oswal.local`;
+  if (!email) email = `${staff.id.toLowerCase()}@oswal.local`;
+  const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (taken && phone) email = `${phone}.${staff.id.slice(-4).toLowerCase()}@oswal.local`;
+  else if (taken) email = `${staff.id.toLowerCase()}@oswal.local`;
   const temporaryPassword = `Oswal${randomBytes(4).toString("hex")}A1`;
   const coverage = await resolveCoverage(staff.coverageStates, staff.coverageDistricts);
+  const companies = role === "TECHNICIAN"
+    ? await prisma.company.findMany({ where: { active: true }, select: { id: true } })
+    : [{ id: staff.companyId }];
   const created = await prisma.user.create({
     data: {
       name: staff.name,
       email,
       passwordHash: await bcrypt.hash(temporaryPassword, 10),
-      role: roleFromDesignation(staff.designation || staff.kind),
+      role,
       phone: staff.phone,
       engineerId: staff.id,
       mustChangePassword: true,
       coveragePortals: staff.portals,
       territoryMode: coverage.districtRows.length ? "DISTRICT" : coverage.stateRows.length > 1 ? "STATE" : "SHARED",
-      memberships: { create: [{ companyId: staff.companyId }] },
+      memberships: { create: (companies.length ? companies : [{ id: staff.companyId }]).map((company) => ({ companyId: company.id })) },
       states: { create: coverage.stateRows.map((row) => ({ stateId: row.id })) },
       districts: { create: coverage.districtRows.map((row) => ({ districtId: row.id })) },
     },

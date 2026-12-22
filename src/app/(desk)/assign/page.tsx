@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 export default function AssignPage() {
-  const [rows, setRows] = useState<{ id: string; ticketNo: string; customerName: string; stateName: string | null; districtName: string | null; suggestedName: string | null; seniorReview: boolean }[]>([]);
+  const [rows, setRows] = useState<{ id: string; ticketNo: string; customerName: string; stateName: string | null; districtName: string | null; suggestedName: string | null; seniorReview: boolean; engineersInDistrict?: number }[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);
@@ -52,7 +52,7 @@ export default function AssignPage() {
                 <td><input aria-label={`Select ${row.ticketNo}`} type="checkbox" checked={picked.includes(row.id)} onChange={(event) => setPicked(event.target.checked ? [...picked, row.id] : picked.filter((id) => id !== row.id))} /></td>
                 <td><a href={`/complaints/${row.id}`}>{row.ticketNo}</a>{row.seniorReview ? " · senior" : ""}</td>
                 <td>{row.customerName}</td>
-                <td>{row.districtName}, {row.stateName}</td>
+                <td>{row.districtName}, {row.stateName}{row.engineersInDistrict === 0 ? <span className="pill warn">0 engineers in district</span> : null}</td>
                 <td><span className="suggest-card" title={row.suggestedName ?? "No suggestion"}>{row.suggestedName ?? "No suggestion"}</span></td>
                 <td><button className="btn" onClick={() => void assign([row.id])}>Confirm</button></td>
               </tr>

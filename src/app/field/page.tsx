@@ -111,11 +111,28 @@ export default function FieldPage() {
       return;
     }
     try {
-      const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify(body) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Could not save");
-      setMessage("Saved");
-      await refresh(tab);
+      const key = crypto.randomUUID();
+      let lastError = "Could not save";
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        setMessage(attempt === 1 ? "Saving…" : `Retrying upload (${attempt} of 3)…`);
+        try {
+          const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(body) });
+          const payload = await response.json().catch(() => ({}));
+          if (response.ok) {
+            setMessage("Saved");
+            await refresh(tab);
+            return;
+          }
+          lastError = payload.error || "Could not save";
+          if (response.status < 500) throw new Error(lastError);
+        } catch (error) {
+          lastError = error instanceof Error ? error.message : "Could not save";
+          const retryable = /fetch|network|reset|load failed|could not save/i.test(lastError) || lastError === "Could not save";
+          if (!retryable || attempt === 3) throw new Error(lastError);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** (attempt - 1)));
+      }
+      throw new Error(lastError);
     } catch (error) {
       await enqueueUpdate(path, body);
       await refreshQueue();

@@ -114,12 +114,13 @@ async function computeHome(user: SessionUser, scope: string, stateName?: string 
           AND c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING')
       ) s GROUP BY 1
     `,
-    prisma.$queryRaw<{ label: string; open: number; overdue: number; assigned: number; unassigned: number }[]>`
+    prisma.$queryRaw<{ label: string; open: number; overdue: number; assigned: number; unassigned: number; held: number }[]>`
       SELECT COALESCE(NULLIF(${place}, ''), 'Unknown') AS label,
         COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING'))::int AS open,
         COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."slaDueAt" IS NOT NULL AND c."slaDueAt" <= ${now})::int AS overdue,
-        COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."engineerId" IS NOT NULL)::int AS assigned,
-        COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."engineerId" IS NULL)::int AS unassigned
+        COUNT(*) FILTER (WHERE c.status IN ('ASSIGNED','REASSIGNED'))::int AS assigned,
+        COUNT(*) FILTER (WHERE c.status = 'OPEN')::int AS unassigned,
+        COUNT(*) FILTER (WHERE c.status = 'PENDING')::int AS held
       FROM "Complaint" c
       WHERE ${where} ${extra}
       GROUP BY 1
