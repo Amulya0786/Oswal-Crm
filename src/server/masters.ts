@@ -80,21 +80,27 @@ export function masterDef(key: string) {
   return MASTER_DEFS.find((item) => item.key === key) ?? null;
 }
 
-function whereFor(def: MasterDef, q?: string, companyId?: string) {
+function whereFor(def: MasterDef, q?: string, companyId?: string, user?: SessionUser) {
   const where: Record<string, unknown> = {};
   if (def.companyScoped && companyId && companyId !== "all") where.companyId = companyId;
+  if (user?.role === "STATE_HEAD" && (def.key === "engineers" || def.key === "customers" || def.model === "engineer" || def.model === "customer")) {
+    where.stateId = { in: user.stateIds.length ? user.stateIds : ["none"] };
+  }
+  if (user?.role === "AREA_MANAGER" && (def.key === "engineers" || def.key === "customers" || def.model === "engineer" || def.model === "customer")) {
+    where.districtId = { in: user.districtIds.length ? user.districtIds : ["none"] };
+  }
   if (q && q.trim()) {
     where.OR = def.search.map((field) => ({ [field]: { contains: q.trim(), mode: "insensitive" } }));
   }
   return where;
 }
 
-export async function listMaster(def: MasterDef, q?: string, page = 1, companyId?: string, cursor?: string | null) {
+export async function listMaster(def: MasterDef, q?: string, page = 1, companyId?: string, cursor?: string | null, user?: SessionUser) {
   const take = 50;
-  const where = whereFor(def, q, companyId) as Record<string, unknown>;
+  const where = whereFor(def, q, companyId, user) as Record<string, unknown>;
   if (cursor) where.id = { gt: cursor };
   const rows = await model(def.model).findMany({ where, include: def.include, orderBy: { id: "asc" }, take });
-  const total = cursor ? 0 : await model(def.model).count({ where: whereFor(def, q, companyId) });
+  const total = cursor ? 0 : await model(def.model).count({ where: whereFor(def, q, companyId, user) });
   const last = rows[rows.length - 1];
   return {
     title: def.title,

@@ -16,8 +16,8 @@ export default async function BookPage() {
   const [companies, categories, states, districts, products, brands, issues] = await Promise.all([
     prisma.company.findMany({ where: user.role === "ADMIN" ? { active: true } : { id: { in: user.companyIds } }, orderBy: { code: "asc" } }),
     prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, companyCode: true } }),
-    prisma.state.findMany({ orderBy: { name: "asc" } }),
-    prisma.district.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, stateId: true } }),
+    prisma.state.findMany({ where: user.role === "STATE_HEAD" ? { id: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {}, orderBy: { name: "asc" } }),
+    prisma.district.findMany({ where: { active: true, ...(user.role === "STATE_HEAD" ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true, stateId: true } }),
     prisma.product.findMany({
       where: { active: true, ...companyFilter },
       orderBy: { name: "asc" },

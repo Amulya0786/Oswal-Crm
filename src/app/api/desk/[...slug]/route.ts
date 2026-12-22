@@ -468,7 +468,7 @@ async function route(method: string, slug: string[], req: Request) {
     if (method === "GET") {
       const page = Number(url.searchParams.get("page") ?? 1);
       const [list, options] = await Promise.all([
-        listMaster(def, url.searchParams.get("q") ?? undefined, page, scope, url.searchParams.get("cursor")),
+        listMaster(def, url.searchParams.get("q") ?? undefined, page, scope, url.searchParams.get("cursor"), user),
         masterOptions(),
       ]);
       return json({ ...list, options, canWrite: user.caps.masterWrite });

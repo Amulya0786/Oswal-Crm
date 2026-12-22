@@ -30,8 +30,8 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
   const [data, overview, states, districts, engineers, problems, solutions, categories, products, issues, views] = await Promise.all([
     listComplaints(user, scope, filters),
     loadDeskOverview(user, scope),
-    prisma.state.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    prisma.district.findMany({ where: { active: true, ...(filters.stateId ? { stateId: filters.stateId } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true, stateId: true, state: { select: { name: true } } }, take: 400 }),
+    prisma.state.findMany({ where: user.role === "STATE_HEAD" ? { id: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {}, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.district.findMany({ where: { active: true, ...(filters.stateId ? { stateId: filters.stateId } : user.role === "STATE_HEAD" ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true, stateId: true, state: { select: { name: true } } }, take: 400 }),
     listAssignableEngineers(user, user.role === "STATE_HEAD" || user.role === "AREA_MANAGER" ? user.stateIds : (await prisma.state.findMany({ select: { id: true } })).map((row) => row.id)),
     prisma.actualProblem.findMany({ orderBy: { name: "asc" }, take: 30 }),
     prisma.actualSolution.findMany({ orderBy: { name: "asc" }, take: 30 }),

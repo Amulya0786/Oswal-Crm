@@ -13,14 +13,15 @@ export default async function AgeingReportPage() {
   if (!user?.caps.report && !user?.caps.analytics) return <p>Reports are not part of your desk.</p>;
   const { scope } = await getScope();
   const [report, mis] = await Promise.all([
-    loadAgeingReport(),
+    loadAgeingReport(new Date(), user, scope),
     runReport("state-district-mis", user, scope, {}),
   ]);
-  const company = scope === "all" ? {} : { companyId: scope };
+  const company = scope === "all" ? (user.role === "ADMIN" ? {} : { companyId: { in: user.companyIds } }) : { companyId: scope };
+  const territory = user.role === "STATE_HEAD" ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } } : user.role === "AREA_MANAGER" ? { districtId: { in: user.districtIds.length ? user.districtIds : ["none"] } } : {};
   const [logged, closed, pending] = await Promise.all([
-    prisma.complaint.count({ where: { ...company, excludeFromMis: false } }),
-    prisma.complaint.count({ where: { ...company, excludeFromMis: false, status: { in: ["CLOSED", "HAPPY_CALLING"] } } }),
-    prisma.complaint.count({ where: { ...company, excludeFromMis: false, status: { in: [...ACTIVE_STATUSES] } } }),
+    prisma.complaint.count({ where: { ...company, ...territory, excludeFromMis: false } }),
+    prisma.complaint.count({ where: { ...company, ...territory, excludeFromMis: false, status: { in: ["CLOSED", "HAPPY_CALLING"] } } }),
+    prisma.complaint.count({ where: { ...company, ...territory, excludeFromMis: false, status: { in: [...ACTIVE_STATUSES] } } }),
   ]);
   return (
     <div>

@@ -11,7 +11,7 @@ export async function GET(req: Request) {
       const bytes = await rosterTemplate();
       return new Response(bytes, { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": "attachment; filename=field-staff-12-column.xlsx" } });
     }
-    return json({ rows: await listRoster(url.searchParams.get("kind") ?? undefined) });
+    return json({ rows: await listRoster(url.searchParams.get("kind") ?? undefined, user), canWrite: Boolean(user.caps.masterWrite) });
   } catch (error) {
     return fail(error);
   }

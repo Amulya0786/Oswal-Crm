@@ -9,10 +9,10 @@ export async function GET(req: Request) {
     if (!user?.caps.masterView && !user?.caps.masterWrite) return json({ error: "No access" }, 403);
     const url = new URL(req.url);
     const kind = url.searchParams.get("kind") ?? "";
-    if (kind === "customers") return json({ rows: await listCustomersMaster(url.searchParams.get("q") ?? undefined), duplicates: await findCustomerDuplicates() });
-    if (kind === "issues") return json(await listIssuesMaster());
-    if (kind === "portals") return json({ rows: await listPortalRules() });
-    if (kind === "products") return json({ rows: await listProductsMaster(), categories: await prisma.category.findMany({ orderBy: { name: "asc" } }), brands: await prisma.brand.findMany({ orderBy: { name: "asc" } }) });
+    if (kind === "customers") return json({ rows: await listCustomersMaster(url.searchParams.get("q") ?? undefined, user ?? undefined), duplicates: user?.role === "ADMIN" ? await findCustomerDuplicates() : { mobiles: [], serials: [] }, canWrite: Boolean(user?.caps.masterWrite) });
+    if (kind === "issues") return json({ ...(await listIssuesMaster()), canWrite: Boolean(user?.caps.masterWrite) });
+    if (kind === "portals") return json({ rows: await listPortalRules(), canWrite: Boolean(user?.caps.masterWrite) });
+    if (kind === "products") return json({ rows: await listProductsMaster(), categories: await prisma.category.findMany({ orderBy: { name: "asc" } }), brands: await prisma.brand.findMany({ orderBy: { name: "asc" } }), canWrite: Boolean(user?.caps.masterWrite) });
     return json({ error: "Unknown master" }, 404);
   } catch (error) {
     return fail(error);

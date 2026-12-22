@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ReferenceLoad } from "@/components/reference-load";
 import { PincodeDirectory } from "@/components/pincode-directory";
+import { getScope } from "@/server/auth";
 
 export const metadata = { title: "Masters" };
 
@@ -16,7 +17,9 @@ const KEPT = [
   ["holds", "Hold Status"],
 ] as const;
 
-export default function MastersPage() {
+export default async function MastersPage() {
+  const { user } = await getScope();
+  const admin = Boolean(user?.caps.masterWrite);
   return (
     <div>
       <div className="page-head">
@@ -26,7 +29,7 @@ export default function MastersPage() {
         </div>
       </div>
       <PincodeDirectory />
-      <ReferenceLoad />
+      {admin && <ReferenceLoad />}
       <div className="cards">
         {KEPT.map(([key, title]) => (
           <Link key={key} className="master-card" href={`/masters/${key}`}><b>{title}</b></Link>

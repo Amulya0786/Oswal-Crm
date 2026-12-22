@@ -8,6 +8,7 @@ import { phrase } from "@/lib/desk-copy";
 import { NameReviewChip } from "@/components/name-review";
 import { nameReviewSql } from "@/lib/names";
 import { canonicalDistrictName } from "@/lib/india-post-places";
+import { customerInTerritory } from "@/lib/territory";
 
 export const metadata = { title: "Customers" };
 
@@ -23,11 +24,17 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const ownCalls = user.role === "TECHNICIAN"
     ? { complaints: { some: { engineerId: user.engineerId || "none" } } }
     : {};
+  const territory = user.role === "STATE_HEAD"
+    ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } }
+    : user.role === "AREA_MANAGER"
+      ? { districtId: { in: user.districtIds.length ? user.districtIds : ["none"] } }
+      : {};
   const where = scope === "all"
     ? user.role === "ADMIN"
       ? { mergedIntoId: null, ...brandLimit, ...ownCalls }
       : { mergedIntoId: null, OR: [{ companyId: { in: user.companyIds } }, { complaints: { some: { companyId: { in: user.companyIds } } } }], ...brandLimit, ...ownCalls }
-    : { mergedIntoId: null, OR: [{ companyId: scope }, { complaints: { some: { companyId: scope } } }], ...brandLimit, ...ownCalls };
+      : { mergedIntoId: null, OR: [{ companyId: scope }, { complaints: { some: { companyId: scope } } }], ...brandLimit, ...ownCalls };
+  const scopedWhere = { AND: [where, territory] };
   const reviewIds = nameReview
     ? (await prisma.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Customer"
@@ -37,7 +44,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       `).map((row) => row.id)
     : null;
   const customers = await prisma.customer.findMany({
-    where: reviewIds ? { AND: [where, { id: { in: reviewIds.length ? reviewIds : ["none"] } }] } : where,
+    where: reviewIds ? { AND: [scopedWhere, { id: { in: reviewIds.length ? reviewIds : ["none"] } }] } : scopedWhere,
     orderBy: { name: "asc" },
     take: 50,
     include: { _count: { select: { complaints: true, assets: true } }, district: { select: { name: true } }, state: { select: { name: true } } },

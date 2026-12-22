@@ -33,10 +33,12 @@ export function StaffMaster({ centres = false }: { centres?: boolean }) {
   const [editing, setEditing] = useState<Partial<Staff> | null>(null);
   const [preview, setPreview] = useState<any>(null);
   const [loginNote, setLoginNote] = useState("");
+  const [canWrite, setCanWrite] = useState(false);
   async function load() {
     const response = await fetch(`/api/desk/roster?kind=${centres ? "SERVICE_CENTER" : ""}`);
     if (response.ok) {
       const body = await response.json();
+      setCanWrite(Boolean(body.canWrite));
       setRows((body.rows ?? []).filter((row: Staff) => centres ? row.kind === "SERVICE_CENTER" : row.kind !== "SERVICE_CENTER"));
     }
   }
@@ -54,7 +56,7 @@ export function StaffMaster({ centres = false }: { centres?: boolean }) {
   return (
     <div>
       <div className="page-head"><div><p className="kicker">Master</p><h1>{centres ? "Service Centres / ASC" : "Field Staff & Engineers"}</h1><p className="muted">Coverage, portals, login, and live open load.</p></div></div>
-      <div className="filter-actions">
+      {canWrite && <div className="filter-actions">
         <a className="btn line" href="/api/desk/roster?template=1">Download 12-column template</a>
         <label className="btn line">Upload roster<input type="file" accept=".xlsx" hidden onChange={async (event) => {
           const file = event.target.files?.[0];
@@ -65,7 +67,7 @@ export function StaffMaster({ centres = false }: { centres?: boolean }) {
           setPreview(await response.json());
         }} /></label>
         <button type="button" className="btn" onClick={() => setEditing({})}>Add</button>
-      </div>
+      </div>}
       {preview && (
         <section className="panel">
           <h2>Import preview · {preview.valid ?? 0} ready · {preview.invalid ?? 0} with errors</h2>
@@ -97,13 +99,13 @@ export function StaffMaster({ centres = false }: { centres?: boolean }) {
                 <td>{row.loginEmail || "No login"}</td>
                 <td>{row.updatedBy || "—"}</td>
                 <td>
-                  <button className="btn line" onClick={() => setEditing(row)}>Edit</button>
-                  <button className="btn line" onClick={async () => {
+                  {canWrite && <button className="btn line" onClick={() => setEditing(row)}>Edit</button>}
+                  {canWrite && <button className="btn line" onClick={async () => {
                     const response = await fetch("/api/desk/roster", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", id: row.id }) });
                     const body = await response.json();
                     setLoginNote(body.created ? `Login ${body.email} created. Temporary password shown once: ${body.temporaryPassword}` : `Login already linked: ${body.email}`);
-                  }}>Create CRM Login</button>
-                  <button className="btn line" onClick={async () => { await fetch("/api/desk/roster", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "deactivate", id: row.id }) }); await load(); }}>Deactivate</button>
+                  }}>Create CRM Login</button>}
+                  {canWrite && <button className="btn line" onClick={async () => { await fetch("/api/desk/roster", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "deactivate", id: row.id }) }); await load(); }}>Deactivate</button>}
                 </td>
               </tr>
             ))}
@@ -149,8 +151,8 @@ export function CustomersMaster() {
       <div className="page-head"><div><p className="kicker">Master</p><h1>Customers / Beneficiaries</h1></div></div>
       <section className="panel">
         <h2>Duplicate Mobile / Serial Finder</h2>
-        {(data.duplicates?.mobiles ?? []).map((group: any[]) => <p key={group[0].phone}>{group.map((row) => `${row.name} ${row.phone}`).join(" · ")} <button className="btn line" onClick={async () => { await fetch("/api/desk/masters-hub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "merge", keepId: group[0].id, dropId: group[1].id }) }); await load(); }}>1-Click Merge</button></p>)}
-        {(data.duplicates?.serials ?? []).map((group: any) => <p key={group.serial}>Serial {group.serial}: {group.rows.map((row: any) => row.customer.name).join(" · ")} <button className="btn line" onClick={async () => { await fetch("/api/desk/masters-hub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "merge", keepId: group.rows[0].customerId, dropId: group.rows[1].customerId }) }); await load(); }}>1-Click Merge</button></p>)}
+        {(data.duplicates?.mobiles ?? []).map((group: any[]) => <p key={group[0].phone}>{group.map((row) => `${row.name} ${row.phone}`).join(" · ")} {data.canWrite && <button className="btn line" onClick={async () => { await fetch("/api/desk/masters-hub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "merge", keepId: group[0].id, dropId: group[1].id }) }); await load(); }}>1-Click Merge</button>}</p>)}
+        {(data.duplicates?.serials ?? []).map((group: any) => <p key={group.serial}>Serial {group.serial}: {group.rows.map((row: any) => row.customer.name).join(" · ")} {data.canWrite && <button className="btn line" onClick={async () => { await fetch("/api/desk/masters-hub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "merge", keepId: group.rows[0].customerId, dropId: group.rows[1].customerId }) }); await load(); }}>1-Click Merge</button>}</p>)}
         {!data.duplicates?.mobiles?.length && !data.duplicates?.serials?.length && <p className="muted">No duplicate mobiles or serials found.</p>}
       </section>
       <div className="table-wrap">
@@ -171,9 +173,9 @@ export function IssuesMaster() {
   if (!data) return <p>Loading fault categories…</p>;
   return (
     <div>
-      <div className="page-head"><div><p className="kicker">Master</p><h1>Fault Categories & Resolution Codes</h1></div><button className="btn" onClick={() => setEditing({})}>Add</button></div>
+      <div className="page-head"><div><p className="kicker">Master</p><h1>Fault Categories & Resolution Codes</h1></div>{data.canWrite && <button className="btn" onClick={() => setEditing({})}>Add</button>}</div>
       <div className="table-wrap"><table><thead><tr><th>Fault</th><th>Resolutions</th><th>Site video</th><th>Insurance docs</th><th>Updated</th><th></th></tr></thead>
-        <tbody>{data.issues.map((row: any) => <tr key={row.id}><td>{row.name}</td><td>{row.resolutionCodes || "Any"}</td><td>{row.requiresVideo ? "Required" : "No"}</td><td>{row.requiresInsuranceDocs ? "Required" : "No"}</td><td>{row.updatedBy || "—"}</td><td><button className="btn line" onClick={() => setEditing(row)}>Edit</button></td></tr>)}</tbody>
+        <tbody>{data.issues.map((row: any) => <tr key={row.id}><td>{row.name}</td><td>{row.resolutionCodes || "Any"}</td><td>{row.requiresVideo ? "Required" : "No"}</td><td>{row.requiresInsuranceDocs ? "Required" : "No"}</td><td>{row.updatedBy || "—"}</td><td>{data.canWrite && <button className="btn line" onClick={() => setEditing(row)}>Edit</button>}</td></tr>)}</tbody>
       </table></div>
       {editing && (
         <div className="master-drawer"><form className="book-card" onSubmit={async (event) => {
@@ -196,14 +198,15 @@ export function IssuesMaster() {
 
 export function PortalsMaster() {
   const [rows, setRows] = useState<any[]>([]);
+  const [canWrite, setCanWrite] = useState(false);
   const [editing, setEditing] = useState<any>(null);
-  async function load() { const response = await fetch("/api/desk/masters-hub?kind=portals"); if (response.ok) setRows((await response.json()).rows ?? []); }
+  async function load() { const response = await fetch("/api/desk/masters-hub?kind=portals"); if (response.ok) { const body = await response.json(); setRows(body.rows ?? []); setCanWrite(Boolean(body.canWrite)); } }
   useEffect(() => { void load(); }, []);
   return (
     <div>
-      <div className="page-head"><div><p className="kicker">Master</p><h1>Govt Portals & SLA Rules</h1></div><button className="btn" onClick={() => setEditing({})}>Add</button></div>
+      <div className="page-head"><div><p className="kicker">Master</p><h1>Govt Portals & SLA Rules</h1></div>{canWrite && <button className="btn" onClick={() => setEditing({})}>Add</button>}</div>
       <div className="table-wrap"><table><thead><tr><th>Portal</th><th>State</th><th>SLA hours</th><th>₹ / day</th><th>Video</th><th>JCR</th><th>Updated</th><th></th></tr></thead>
-        <tbody>{rows.map((row) => <tr key={row.id}><td>{row.portal}</td><td>{row.stateName || "All"}</td><td>{row.slaHours}</td><td>{row.penaltyPerDay}</td><td>{row.requiresVideo ? "Yes" : "No"}</td><td>{row.requiresJcr ? "Yes" : "No"}</td><td>{row.updatedBy || "—"}</td><td><button className="btn line" onClick={() => setEditing(row)}>Edit</button></td></tr>)}</tbody>
+        <tbody>{rows.map((row) => <tr key={row.id}><td>{row.portal}</td><td>{row.stateName || "All"}</td><td>{row.slaHours}</td><td>{row.penaltyPerDay}</td><td>{row.requiresVideo ? "Yes" : "No"}</td><td>{row.requiresJcr ? "Yes" : "No"}</td><td>{row.updatedBy || "—"}</td><td>{canWrite && <button className="btn line" onClick={() => setEditing(row)}>Edit</button>}</td></tr>)}</tbody>
       </table></div>
       {editing && (
         <div className="master-drawer"><form className="book-card" onSubmit={async (event) => {
@@ -234,9 +237,9 @@ export function ProductsMaster() {
   if (!data) return <p>Loading products…</p>;
   return (
     <div>
-      <div className="page-head"><div><p className="kicker">Master</p><h1>Products & Pump Models</h1></div><button className="btn" onClick={() => setEditing({})}>Add</button></div>
+      <div className="page-head"><div><p className="kicker">Master</p><h1>Products & Pump Models</h1></div>{data.canWrite && <button className="btn" onClick={() => setEditing({})}>Add</button>}</div>
       <div className="table-wrap"><table><thead><tr><th>Brand / company</th><th>Category</th><th>Model / SKU</th><th>HP</th><th>Head</th><th>Warranty</th><th>Updated</th><th></th></tr></thead>
-        <tbody>{data.rows.map((row: any) => <tr key={row.id}><td>{row.company?.shortName}</td><td>{row.category?.name || "—"}</td><td>{row.name} · {row.sku}</td><td>{row.hp?.label || "—"}</td><td>{row.pumpHead?.label || "—"}</td><td>{row.warrantyMonths ? `${row.warrantyMonths} months` : "—"}</td><td>{row.updatedBy || "—"}</td><td><button className="btn line" onClick={() => setEditing(row)}>Edit</button></td></tr>)}</tbody>
+        <tbody>{data.rows.map((row: any) => <tr key={row.id}><td>{row.company?.shortName}</td><td>{row.category?.name || "—"}</td><td>{row.name} · {row.sku}</td><td>{row.hp?.label || "—"}</td><td>{row.pumpHead?.label || "—"}</td><td>{row.warrantyMonths ? `${row.warrantyMonths} months` : "—"}</td><td>{row.updatedBy || "—"}</td><td>{data.canWrite && <button className="btn line" onClick={() => setEditing(row)}>Edit</button>}</td></tr>)}</tbody>
       </table></div>
       {editing && (
         <div className="master-drawer"><form className="book-card" onSubmit={async (event) => {

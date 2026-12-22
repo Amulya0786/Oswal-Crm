@@ -17,9 +17,14 @@ async function resolveCoverage(states: string, districts: string) {
   return { stateRows, districtRows };
 }
 
-export async function listRoster(kind?: string) {
+export async function listRoster(kind?: string, user?: SessionUser) {
   const rows = await prisma.engineer.findMany({
-    where: { mergedIntoId: null, ...(kind ? { kind } : {}) },
+    where: {
+      mergedIntoId: null,
+      ...(kind ? { kind } : {}),
+      ...(user?.role === "STATE_HEAD" ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {}),
+      ...(user?.role === "AREA_MANAGER" ? { districtId: { in: user.districtIds.length ? user.districtIds : ["none"] } } : {}),
+    },
     include: { state: true, district: true, login: { select: { id: true, email: true, role: true, active: true } } },
     orderBy: { name: "asc" },
   });

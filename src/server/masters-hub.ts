@@ -3,10 +3,12 @@ import { HttpError } from "./http";
 import { mergeCustomers } from "./link";
 import type { SessionUser } from "@/lib/types";
 
-export async function listCustomersMaster(q?: string) {
+export async function listCustomersMaster(q?: string, user?: SessionUser) {
   const customers = await prisma.customer.findMany({
     where: {
       mergedIntoId: null,
+      ...(user?.role === "STATE_HEAD" ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {}),
+      ...(user?.role === "AREA_MANAGER" ? { districtId: { in: user.districtIds.length ? user.districtIds : ["none"] } } : {}),
       ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }] } : {}),
     },
     include: { state: true, district: true, assets: { select: { serialNorm: true } }, complaints: { select: { status: true, saralId: true, portalNo: true } } },

@@ -7,6 +7,8 @@ import { labelOf, STATUSES, statusClass } from "@/lib/labels";
 import { formatDay } from "@/lib/time";
 import { MergeForm } from "@/components/merge-form";
 import { NameReviewChip } from "@/components/name-review";
+import { customerInTerritory } from "@/lib/territory";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 
 export const metadata = { title: "Customer" };
 
@@ -27,6 +29,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   });
   if (!customer || customer.mergedIntoId) notFound();
   if (scope !== "all" && customer.companyId !== scope && !customer.complaints.some((row) => row.companyId === scope)) notFound();
+  if (!customerInTerritory(user, customer)) notFound();
   if (user.role === "OEM_PARTNER") {
     customer.complaints = customer.complaints.filter((row) => row.brandId && user.brandIds.includes(row.brandId));
     if (!customer.complaints.length) notFound();
@@ -51,7 +54,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <section className="panel">
           <h2>Person</h2>
           <p>{customer.address ?? "No address yet"}</p>
-          <p>{[customer.area?.name, customer.district?.name, customer.state?.name, customer.pincode].filter(Boolean).join(" · ") || "Location not recorded"}</p>
+          <p>{[customer.area?.name, canonicalDistrictName(customer.state?.name, customer.district?.name) || customer.district?.name, customer.state?.name, customer.pincode].filter(Boolean).join(" · ") || "Location not recorded"}</p>
           <p className="muted">{customer.complaints.length} complaints · {customer.assets.length} installed products</p>
         </section>
         <section className="panel">

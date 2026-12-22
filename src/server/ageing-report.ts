@@ -5,6 +5,8 @@ import { ageBucket, formatDay, midnightShift } from "@/lib/time";
 import { portalLabel } from "@/lib/portal";
 import { ageingRowOk } from "@/lib/ageing-sheet";
 import { textPdf } from "@/lib/pdf";
+import { scopeSql } from "./scope";
+import type { SessionUser } from "@/lib/types";
 
 export type AgeingMatrixRow = {
   state: string;
@@ -34,7 +36,8 @@ export type AgeingOldRow = {
 
 const PENDING = Prisma.sql`c.status NOT IN ('CLOSED', 'CLOSED_UNVERIFIED', 'HAPPY_CALLING', 'CANCELLED') AND c."excludeFromMis" = false AND c.archived = false`;
 
-export async function loadAgeingReport(now = new Date()) {
+export async function loadAgeingReport(now = new Date(), user?: SessionUser, scope = "all") {
+  const scoped = user ? scopeSql(user, scope, "c") : Prisma.sql`TRUE`;
   const start3 = midnightShift(now, -3);
   const start7 = midnightShift(now, -7);
   const start15 = midnightShift(now, -15);
@@ -55,7 +58,7 @@ export async function loadAgeingReport(now = new Date()) {
       COUNT(*) FILTER (WHERE c.status IN ('CLOSED', 'CLOSED_UNVERIFIED', 'HAPPY_CALLING') AND c."excludeFromMis" = false)::int AS closed
     FROM "Complaint" c
     LEFT JOIN "Company" co ON co.id = c."companyId"
-    WHERE c."excludeFromMis" = false
+    WHERE c."excludeFromMis" = false AND ${scoped}
     GROUP BY 1, 2, 3
     HAVING COUNT(*) FILTER (WHERE ${PENDING}) > 0 OR COUNT(*) FILTER (WHERE c.status IN ('CLOSED', 'CLOSED_UNVERIFIED', 'HAPPY_CALLING')) > 0
     ORDER BY 1, 2, 3
@@ -65,7 +68,7 @@ export async function loadAgeingReport(now = new Date()) {
       c.portal, COALESCE(c."portalNo", c."msedclRequestNo", c."saralId") AS "portalNo", c.status, c."bookDate"
     FROM "Complaint" c
     LEFT JOIN "Company" co ON co.id = c."companyId"
-    WHERE ${PENDING} AND c."bookDate" < ${start30}
+    WHERE ${PENDING} AND ${scoped} AND c."bookDate" < ${start30}
     ORDER BY c."bookDate" ASC
     LIMIT 500
   `;

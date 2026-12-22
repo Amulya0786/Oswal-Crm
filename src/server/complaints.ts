@@ -165,6 +165,8 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     stateId = district?.stateId ?? null;
   }
   if (!districtId || !stateId) throw new HttpError(400, "Add the district, or a pincode we already know");
+  if (user?.role === "STATE_HEAD" && !user.stateIds.includes(stateId)) throw new HttpError(403, "This state is outside your desk");
+  if (user?.role === "AREA_MANAGER" && districtId && !user.districtIds.includes(districtId)) throw new HttpError(403, "This district is outside your desk");
   if (pincode) {
     const { lookupPincode } = await import("./pincode");
     const hit = await lookupPincode(pincode);
