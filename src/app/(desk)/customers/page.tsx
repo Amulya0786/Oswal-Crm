@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/chrome";
 import { phrase } from "@/lib/desk-copy";
 import { NameReviewChip } from "@/components/name-review";
 import { nameReviewSql } from "@/lib/names";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 
 export const metadata = { title: "Customers" };
 
@@ -39,7 +40,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     where: reviewIds ? { AND: [where, { id: { in: reviewIds.length ? reviewIds : ["none"] } }] } : where,
     orderBy: { name: "asc" },
     take: 50,
-    include: { _count: { select: { complaints: true, assets: true } }, district: { select: { name: true } } },
+    include: { _count: { select: { complaints: true, assets: true } }, district: { select: { name: true } }, state: { select: { name: true } } },
   });
   return (
     <div>
@@ -61,7 +62,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 <tr key={customer.id}>
                   <td data-label="Customer"><span className="name-line"><NameReviewChip name={customer.name} /><Link href={`/customers/${customer.id}`}>{customer.name}</Link></span></td>
                   <td data-label="Mobile" className="mono">{customer.phone}</td>
-                  <td data-label="District">{customer.district?.name ?? "—"}</td>
+                  <td data-label="District">{canonicalDistrictName(customer.state?.name, customer.district?.name) || customer.district?.name || "—"}</td>
                   <td data-label="Complaints" className="num">{customer._count.complaints}</td>
                   <td data-label="Assets" className="num">{customer._count.assets}</td>
                 </tr>

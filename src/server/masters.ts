@@ -3,6 +3,7 @@ import { prisma } from "./db";
 import { HttpError } from "./http";
 import type { SessionUser } from "@/lib/types";
 import { normalizePhone } from "@/lib/mask";
+import { canonicalDistrictName, canonicalStateName } from "@/lib/india-post-places";
 
 type Field = {
   key: string;
@@ -30,9 +31,9 @@ const select = (key: string, label: string, optionsKey: string, required = false
 
 export const MASTER_DEFS: MasterDef[] = [
   { key: "states", title: "States", group: "Places", model: "state", search: ["name", "code"], orderBy: "name", fields: [text("name", "State", true), text("code", "Code")], present: (row) => ({ Name: row.name, Code: row.code ?? "" }) },
-  { key: "districts", title: "City / district", group: "Places", model: "district", search: ["name"], orderBy: "name", include: { state: true }, fields: [text("name", "District", true), select("stateId", "State", "states", true)], present: (row) => ({ District: row.name, State: row.state?.name ?? "" }) },
-  { key: "areas", title: "Area / block", group: "Places", model: "area", search: ["name"], orderBy: "name", include: { district: { include: { state: true } } }, fields: [text("name", "Area", true), select("districtId", "District", "districts", true)], present: (row) => ({ Area: row.name, District: row.district?.name ?? "", State: row.district?.state?.name ?? "" }) },
-  { key: "pincodes", title: "Pincode", group: "Places", model: "pincode", search: ["code"], orderBy: "code", include: { district: true, area: true }, fields: [text("code", "Pincode", true), select("districtId", "District", "districts", true), select("areaId", "Area", "areas")], present: (row) => ({ Pincode: row.code, District: row.district?.name ?? "", Area: row.area?.name ?? "" }) },
+  { key: "districts", title: "City / district", group: "Places", model: "district", search: ["name"], orderBy: "name", include: { state: true }, fields: [text("name", "District", true), select("stateId", "State", "states", true)], present: (row) => ({ District: canonicalDistrictName(row.state?.name, row.name) || row.name, State: canonicalStateName(row.state?.name) || row.state?.name || "" }) },
+  { key: "areas", title: "Area / block", group: "Places", model: "area", search: ["name"], orderBy: "name", include: { district: { include: { state: true } } }, fields: [text("name", "Area", true), select("districtId", "District", "districts", true)], present: (row) => ({ Area: row.name, District: canonicalDistrictName(row.district?.state?.name, row.district?.name) || row.district?.name || "", State: canonicalStateName(row.district?.state?.name) || row.district?.state?.name || "" }) },
+  { key: "pincodes", title: "Pincode", group: "Places", model: "pincode", search: ["code"], orderBy: "code", include: { district: { include: { state: true } }, area: true }, fields: [text("code", "Pincode", true), select("districtId", "District", "districts", true), select("areaId", "Area", "areas")], present: (row) => ({ Pincode: row.code, District: canonicalDistrictName(row.district?.state?.name, row.district?.name) || row.district?.name || "", Area: row.area?.name ?? "" }) },
   { key: "categories", title: "Category", group: "Products", model: "category", search: ["name"], orderBy: "name", fields: [text("name", "Category", true), text("companyCode", "Company (PUMPS or SOLAR)", true)], present: (row) => ({ Category: row.name, Company: row.companyCode }) },
   { key: "hsn", title: "HSN code", group: "Products", model: "hsnCode", search: ["code", "description"], orderBy: "code", fields: [text("code", "HSN", true), text("description", "Description", true)], present: (row) => ({ HSN: row.code, Description: row.description }) },
   { key: "heads", title: "Pump head", group: "Products", model: "pumpHead", search: ["label"], orderBy: "label", fields: [text("label", "Head", true)], present: (row) => ({ Head: row.label }) },
@@ -47,13 +48,13 @@ export const MASTER_DEFS: MasterDef[] = [
     key: "customers", title: "Customer", group: "People", model: "customer", companyScoped: true, search: ["name", "phone"], orderBy: "name",
     include: { company: true, district: true, state: true },
     fields: [select("companyId", "Company", "companies", true), text("name", "Name", true), text("phone", "Mobile", true), text("address", "Address"), select("stateId", "State", "states"), select("districtId", "District", "districts"), text("pincode", "Pincode")],
-    present: (row) => ({ Company: row.company?.shortName ?? "", Name: row.name, Mobile: row.phone, District: row.district?.name ?? "", State: row.state?.name ?? "" }),
+    present: (row) => ({ Company: row.company?.shortName ?? "", Name: row.name, Mobile: row.phone, District: canonicalDistrictName(row.state?.name, row.district?.name) || row.district?.name || "", State: canonicalStateName(row.state?.name) || row.state?.name || "" }),
   },
   {
     key: "engineers", title: "Engineer / service centre", group: "People", model: "engineer", companyScoped: true, search: ["name", "phone"], orderBy: "name",
-    include: { company: true, district: true },
+    include: { company: true, district: true, state: true },
     fields: [select("companyId", "Company", "companies", true), text("name", "Name", true), text("phone", "Mobile"), text("employeeCode", "Employee code"), text("kind", "Type (ENGINEER or SERVICE_CENTER)", true), select("stateId", "State", "states"), select("districtId", "District", "districts"), text("pincodes", "Pincodes"), text("skills", "Skills")],
-    present: (row) => ({ Company: row.company?.shortName ?? "", Name: row.name, "Employee code": row.employeeCode ?? "", Type: row.kind, District: row.district?.name ?? "", Pincodes: row.pincodes }),
+    present: (row) => ({ Company: row.company?.shortName ?? "", Name: row.name, "Employee code": row.employeeCode ?? "", Type: row.kind, District: canonicalDistrictName(row.state?.name, row.district?.name) || row.district?.name || "", Pincodes: row.pincodes }),
   },
   { key: "brands", title: "Brand", group: "People", model: "brand", companyScoped: true, search: ["name"], orderBy: "name", include: { company: true }, fields: [select("companyId", "Company", "companies", true), text("name", "Brand", true)], present: (row) => ({ Company: row.company?.shortName ?? "", Brand: row.name }) },
   { key: "schemes", title: "Scheme", group: "Complaint setup", model: "scheme", search: ["name"], orderBy: "name", fields: [text("name", "Scheme", true)], present: (row) => ({ Scheme: row.name }) },
@@ -133,7 +134,7 @@ export async function saveMaster(user: SessionUser, def: MasterDef, input: Recor
         prisma.state.findUnique({ where: { id: String(data.stateId) } }),
         prisma.district.findUnique({ where: { id: String(data.districtId) } }),
       ]);
-      if (stateRow && districtRow && (stateRow.name.toLowerCase() !== hit.state.toLowerCase() || districtRow.name.toLowerCase() !== hit.district.toLowerCase())) {
+      if (stateRow && districtRow && (canonicalStateName(stateRow.name).toLowerCase() !== canonicalStateName(hit.state).toLowerCase() || canonicalDistrictName(stateRow.name, districtRow.name).toLowerCase() !== canonicalDistrictName(hit.state, hit.district).toLowerCase())) {
         throw new HttpError(400, "Pincode does not match the selected State and District");
       }
     }
@@ -177,7 +178,7 @@ export async function masterOptions() {
   return {
     companies: companies.map((row) => ({ value: row.id, label: row.shortName })),
     states: states.map((row) => ({ value: row.id, label: row.name })),
-    districts: districts.map((row) => ({ value: row.id, label: `${row.name}, ${row.state.name}` })),
+    districts: districts.map((row) => ({ value: row.id, label: `${canonicalDistrictName(row.state.name, row.name) || row.name}, ${canonicalStateName(row.state.name) || row.state.name}` })),
     areas: areas.map((row) => ({ value: row.id, label: row.name })),
     categories: categories.map((row) => ({ value: row.id, label: row.name })),
     hsn: hsn.map((row) => ({ value: row.id, label: row.code })),
