@@ -5,6 +5,7 @@ import { portalLabel } from "@/lib/portal";
 import { runReport } from "@/server/reports";
 import { prisma } from "@/server/db";
 import { ACTIVE_STATUSES } from "@/lib/labels";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 
 export const metadata = { title: "Daily ageing" };
 
@@ -89,7 +90,7 @@ export default async function AgeingReportPage() {
         <div className="kpi-card"><em>Closed</em><b>{closed}</b><small>Closed or happy calling</small></div>
         <div className="kpi-card amber"><em>Pending</em><b>{pending}</b><small>Still open</small></div>
       </div>
-      <h2>State and district MIS</h2>
+      <h2>District-wise Ageing &amp; SLA</h2>
       <div className="table-wrap">
         <table>
           <thead><tr><th>State</th><th>District</th><th>Open</th><th>Overdue</th></tr></thead>
@@ -97,7 +98,7 @@ export default async function AgeingReportPage() {
             {((mis?.rows ?? []) as { state: string; district: string; open: number; overdue: number }[]).map((row) => (
               <tr key={`${row.state}-${row.district}`}>
                 <td data-label="State">{row.state}</td>
-                <td data-label="District">{row.district}</td>
+                <td data-label="District">{canonicalDistrictName(row.state, row.district) || row.district}</td>
                 <td className="num" data-label="Open">{row.open}</td>
                 <td className={`num ${row.overdue > 0 ? "heat-red" : ""}`} data-label="Overdue">{row.overdue}</td>
               </tr>

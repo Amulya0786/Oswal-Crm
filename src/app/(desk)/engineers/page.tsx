@@ -1,34 +1,67 @@
-"use client";
+import { getScope } from "@/server/auth";
+import { prisma } from "@/server/db";
+import { canonicalDistrictName } from "@/lib/india-post-places";
+import { EngineerBoardActions } from "@/components/engineer-board-actions";
 
-import { useEffect, useState } from "react";
+export const metadata = { title: "Team and coverage" };
 
-export default function EngineersPage() {
-  const [rows, setRows] = useState<{ id: string; name: string; signaturePath: string | null }[]>([]);
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    void fetch("/api/desk/masters/engineers").then(async (response) => {
-      if (!response.ok) return;
-      const body = await response.json();
-      setRows((body.rows ?? []).map((row: { id: string; cells: Record<string, string> }) => ({ id: row.id, name: row.cells.Name, signaturePath: null })));
-    });
-  }, []);
+export default async function EngineersPage() {
+  const { user, scope } = await getScope();
+  if (!user) return null;
+  const stateFilter = user.role === "STATE_HEAD" ? { stateId: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {};
+  const engineers = await prisma.engineer.findMany({
+    where: { mergedIntoId: null, active: true, ...stateFilter, ...(scope === "all" || user.role === "ADMIN" ? {} : { companyId: scope }) },
+    include: { state: true, district: true, login: { select: { email: true, active: true } } },
+    orderBy: { name: "asc" },
+  });
+  const loads = await prisma.complaint.groupBy({
+    by: ["engineerId"],
+    where: { engineerId: { in: engineers.map((row) => row.id) }, status: { in: ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"] } },
+    _count: { _all: true },
+  });
+  const loadMap = new Map(loads.map((row) => [row.engineerId, row._count._all]));
+  const openByDistrict = await prisma.complaint.groupBy({
+    by: ["districtId", "districtName", "stateName"],
+    where: { status: { in: ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"] }, archived: false, ...stateFilter, ...(scope === "all" ? {} : { companyId: scope }) },
+    _count: { _all: true },
+  });
+  const covered = new Set(engineers.map((row) => row.districtId).filter(Boolean));
+  const gaps = openByDistrict.filter((row) => row.districtId && !covered.has(row.districtId) && row._count._all > 0);
+  const missingLogin = engineers.filter((row) => !row.login).map((row) => row.id);
   return (
     <div>
-      <div className="page-head"><h1>Engineer signatures</h1></div>
-      {message && <p>{message}</p>}
-      {rows.map((row) => (
-        <form key={row.id} className="filters" onSubmit={async (event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          data.set("engineerId", row.id);
-          const response = await fetch("/api/desk/engineers/signature", { method: "POST", body: data });
-          setMessage(response.ok ? `Saved ${row.name}` : "Could not save the signature");
-        }}>
-          <span>{row.name}</span>
-          <label className="stack">Signature<input name="file" type="file" accept="image/*" aria-label={`Signature for ${row.name}`} required /></label>
-          <button className="btn">Upload</button>
-        </form>
-      ))}
+      <div className="page-head">
+        <div>
+          <h1>Team &amp; Coverage</h1>
+          <p className="muted">State, district, open load, CRM login, and signature status.</p>
+        </div>
+        {user.caps.masterWrite && <EngineerBoardActions engineerIds={missingLogin} />}
+      </div>
+      {gaps.length > 0 && (
+        <section className="panel">
+          <h2>District coverage gaps</h2>
+          {gaps.map((row) => (
+            <p key={row.districtId}>{canonicalDistrictName(row.stateName, row.districtName) || row.districtName || "District"} · {row._count._all} open · 0 engineers</p>
+          ))}
+        </section>
+      )}
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Engineer</th><th>State</th><th>District</th><th>Open load</th><th>CRM login</th><th>Signature</th></tr></thead>
+          <tbody>
+            {engineers.map((row) => (
+              <tr key={row.id}>
+                <td>{row.name}</td>
+                <td>{row.state?.name ?? "—"}</td>
+                <td>{canonicalDistrictName(row.state?.name, row.district?.name) || row.district?.name || "—"}</td>
+                <td className="num">{loadMap.get(row.id) ?? 0}</td>
+                <td>{row.login?.active ? "Active login" : "No login"}</td>
+                <td>{row.signaturePath ? "On file" : <EngineerBoardActions engineerIds={[]} signatureFor={row.id} signatureName={row.name} />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
