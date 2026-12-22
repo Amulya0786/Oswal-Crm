@@ -1,19 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { SaveView } from "@/components/complaint-tools";
-import { SplitReview } from "@/components/split-review";
+import { complaintFilterChips, complaintQueueHref } from "@/lib/complaint-filters";
 import { CALL_TYPES, SOURCES, STATUSES } from "@/lib/labels";
 import { PORTALS } from "@/lib/portal";
 import type { ComplaintFilters } from "@/lib/types";
-import type { ListRow } from "@/server/query";
 
 type Named = { id: string; name: string };
 type View = { id: string; name: string; filters: string };
 
 export function ComplaintToolbar({
-  search,
   filters,
   states,
   districts,
@@ -22,11 +19,8 @@ export function ComplaintToolbar({
   products,
   issues,
   views,
-  rows,
-  canExport,
   advanced,
 }: {
-  search: string;
   filters: ComplaintFilters;
   states: Named[];
   districts: Named[];
@@ -35,11 +29,9 @@ export function ComplaintToolbar({
   products: Named[];
   issues: Named[];
   views: View[];
-  rows: ListRow[];
-  canExport: boolean;
   advanced: boolean;
 }) {
-  const [split, setSplit] = useState(false);
+  const chips = complaintFilterChips(filters, { states, districts, engineers, categories, products, issues });
   const extraOpen = advanced || Boolean(filters.hold || filters.callType || filters.categoryId || filters.productId || filters.natureId || filters.source || filters.engineerId || filters.districtId || filters.priority || filters.nameReview || filters.archived || filters.status || filters.from || filters.to || filters.serialPending || filters.audit);
   return (
     <div className="desk-toolbar-block">
@@ -55,22 +47,22 @@ export function ComplaintToolbar({
         <input type="hidden" name="dateOn" value={filters.dateOn ?? "book"} />
         <input className="desk-search" name="q" aria-label="Search or paste ticket IDs" defaultValue={filters.q ?? ""} placeholder="Search / paste ticket IDs" />
         <select name="stateId" aria-label="State" defaultValue={filters.stateId ?? ""} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
-          <option value="">State ▾</option>
+          <option value="">State</option>
           {states.map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
         </select>
         <select name="portal" aria-label="Portal" defaultValue={filters.portal ?? ""} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
-          <option value="">Portal ▾</option>
+          <option value="">Portal</option>
           {PORTALS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         <select name="sort" aria-label="Sort" defaultValue={filters.sort ?? ""} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
-          <option value="">Sort ▾</option>
+          <option value="">Sort</option>
           <option value="penalty">Highest ₹ Penalty First</option>
           <option value="oldest">Oldest First</option>
           <option value="stale">Stale &gt;5d</option>
           <option value="newest">Newest First</option>
         </select>
         <details className="filters-views" open={extraOpen}>
-          <summary>Filters &amp; Views ▾</summary>
+          <summary>Filters &amp; Views</summary>
           <div className="filters-pop">
             <label>Status<select name="status" aria-label="Status" defaultValue={filters.status ?? ""}><option value="">Any status</option>{STATUSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
             <label>From<input name="from" aria-label="From" placeholder="dd/mm/yyyy" defaultValue={filters.from ?? ""} /></label>
@@ -103,11 +95,13 @@ export function ComplaintToolbar({
             <button className="btn" type="submit">Apply filters</button>
           </div>
         </details>
-        <button type="button" className={`split-toggle ${split ? "on" : ""}`} onClick={() => setSplit((value) => !value)}>{split ? "Close split" : "Split-Screen"}</button>
-        {canExport && <a className="btn" href={`/api/desk/complaints-xlsx?${search}`}>Export Excel</a>}
-        <button className="btn line" type="submit">Search</button>
       </form>
-      <SplitReview rows={rows} open={split} hideToggle />
+      {chips.length > 0 && (
+        <div className="active-filters" aria-label="Active filters">
+          {chips.map((chip) => <span key={chip.key} className="filter-chip">{chip.label}</span>)}
+          <Link className="clear-filters" href={complaintQueueHref(filters)}>Clear filters</Link>
+        </div>
+      )}
     </div>
   );
 }

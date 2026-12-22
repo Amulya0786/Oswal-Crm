@@ -6,6 +6,7 @@ import { filtersFromRecord } from "@/server/scope";
 import { ComplaintFeed } from "@/components/complaint-tools";
 import { ComplaintToolbar } from "@/components/complaint-toolbar";
 import { AutoBalance } from "@/components/auto-balance";
+import { ComplaintsDesk, SplitToggle } from "@/components/complaints-desk";
 import { loadDeskOverview } from "@/server/desk-overview";
 import { ensureOfficialStates } from "@/server/pincode";
 import { ImportBanner } from "@/components/import-banner";
@@ -43,9 +44,18 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
     <div className="complaints-desk">
       <ImportBanner />
       <CompanyScopeBanner label={companyScopeLabel(scope, user.companies)} canReset={scope !== "all" && user.companyIds.length > 1} />
-      <div className="desk-bar desk-bar-1">
-        <div className="desk-title-row">
-          <h1>Complaints</h1>
+      <ComplaintsDesk rows={data.rows}>
+        <div className="complaints-tier complaints-head">
+          <div className="complaints-title">
+            <h1>Complaints</h1>
+            <span className="metric-chip">₹{overview.exposure} Exposure</span>
+            <span className="metric-chip">{overview.stale} Stale &gt;5d</span>
+          </div>
+          <div className="complaints-actions">
+            {filters.status === "OPEN" && user.caps.assign && <AutoBalance />}
+            <SplitToggle />
+            {user.caps.export && <a className="btn desk-action" href={`/api/desk/complaints-xlsx?${search}`}>Export Excel</a>}
+          </div>
         </div>
         <nav className="view-tabs desk-tabs" aria-label="Complaint queues">
           <Link className={allOpen ? "active" : ""} href="/complaints?statusGroup=active">All Open <b>{overview.allOpen}</b></Link>
@@ -64,28 +74,18 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
             <Link href="/complaints?status=PENDING_CLOSURE">Pending Closure</Link>
           </details>
         </nav>
-        <div className="kpi-pills" aria-label="Complaint metrics">
-          <span className="pill info">{overview.allOpen} Open</span>
-          <span className="pill penalty">{overview.penaltyRisk} Penalty Active</span>
-          <span className="pill warn">₹{overview.exposure} Exposure</span>
-          <span className="pill bad">{overview.stale} Stale &gt;5d</span>
-        </div>
-      </div>
-      <ComplaintToolbar
-        search={search}
-        filters={filters}
-        states={states}
-        districts={districts}
-        engineers={engineers}
-        categories={categories}
-        products={products}
-        issues={issues}
-        views={views}
-        rows={data.rows}
-        canExport={user.caps.export}
-        advanced={sp.advanced === "1"}
-      />
-      {filters.status === "OPEN" && user.caps.assign && <AutoBalance />}
+        <ComplaintToolbar
+          filters={filters}
+          states={states}
+          districts={districts}
+          engineers={engineers}
+          categories={categories}
+          products={products}
+          issues={issues}
+          views={views}
+          advanced={sp.advanced === "1"}
+        />
+      </ComplaintsDesk>
       <ComplaintFeed key={search} initial={data.rows} nextCursor={data.nextCursor} search={search} engineers={engineers} problems={problems} solutions={solutions} can={user.caps} whatsapp={user.role !== "CALL_CENTRE"} />
     </div>
   );
