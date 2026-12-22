@@ -66,6 +66,12 @@ export function canonicalDistrictName(state: string | null | undefined, district
   return DISTRICT_ALIASES[stateKey]?.[key(raw)] ?? raw;
 }
 
+export function districtCoverageKey(state: string | null | undefined, district: string | null | undefined) {
+  const name = canonicalDistrictName(state, district) || String(district ?? "").trim();
+  if (!name) return "";
+  return `${String(state ?? "").trim()}|${name}`;
+}
+
 export function sameCanonicalDistrict(
   state: string | null | undefined,
   left: string | null | undefined,

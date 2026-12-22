@@ -1,13 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ROLES } from "@/lib/types";
 import { ROLE_LABEL } from "@/lib/labels";
 
 export function UserForm({ companies, states, districts, brands }: { companies: { id: string; shortName: string }[]; states: { id: string; name: string }[]; districts: { id: string; name: string }[]; brands: { id: string; name: string }[] }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => { setReady(true); }, []);
-  if (!ready) return <p className="muted">Loading user form…</p>;
   return (
     <form className="book-card" onSubmit={async (event) => {
       event.preventDefault();

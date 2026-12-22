@@ -90,31 +90,45 @@ export function yyMMdd(date: Date) {
   return `${get("year")}${get("month")}${get("day")}`;
 }
 
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function kolkataClock(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: IST,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    day: get("day"),
+    month: Number(get("month")),
+    year: get("year"),
+    hour: Number(get("hour")),
+    minute: get("minute"),
+  };
+}
+
+/** Stable IST stamp for SSR and the browser. Avoid locale spaces that hydrate differently. */
 export function formatWhen(input: string | Date | null | undefined) {
   if (!input) return "—";
   const date = new Date(input);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: IST,
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
+  const clock = kolkataClock(date);
+  const hour12 = clock.hour % 12 || 12;
+  const period = clock.hour >= 12 ? "pm" : "am";
+  return `${clock.day} ${MONTH_SHORT[clock.month - 1]} ${clock.year}, ${String(hour12).padStart(2, "0")}:${clock.minute} ${period}`;
 }
 
 export function formatDay(input: string | Date | null | undefined) {
   if (!input) return "—";
   const date = new Date(input);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: IST,
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  const clock = kolkataClock(date);
+  return `${clock.day}/${String(clock.month).padStart(2, "0")}/${clock.year}`;
 }
 
 export function formatNumber(value: number) {

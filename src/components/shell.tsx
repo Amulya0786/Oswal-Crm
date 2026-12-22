@@ -87,7 +87,7 @@ const GROUPS = [
 ];
 
 const CRUMB: Record<string, string> = {
-  complaints: "Complaints", book: "Book", counters: "Counters", masters: "Masters", reports: "Reports", analytics: "Analytics",
+  complaints: "Complaints", assign: "Assign Queue", book: "Book", counters: "Counters", masters: "Masters", reports: "Reports", analytics: "Analytics",
   security: "Security", import: "Import", settings: "Settings", profile: "Profile",
   exports: "Exports", customers: "Customers", assets: "Asset", whatsapp: "WhatsApp", scorecards: "Technician score", daily: "Daily summary", field: "Technician", assist: "Suggestions", performance: "Technician score", feedback: "Ratings", connect: "Power BI",
 };
@@ -320,6 +320,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
           <Link href="/" className={`side-link ${path === "/" ? "active" : ""}`} onClick={() => setNavOpen(false)}><LayoutDashboard size={16} /><span>Dashboard</span></Link>
           <p className="side-section">SERVICE DESK</p>
           <Link href="/complaints" className={`side-link ${path === "/complaints" || path.startsWith("/complaints/") && !path.startsWith("/complaints/book") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Complaints</span></Link>
+          {user.caps.assign && <Link href="/assign" className={`side-link ${path.startsWith("/assign") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Assign Queue</span></Link>}
           {user.caps.book && <Link href="/complaints/book" className={`side-link ${path.startsWith("/complaints/book") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Book Complaint</span></Link>}
           {user.caps.happy && <Link href="/happy-calling" className={`side-link ${path.startsWith("/happy-calling") ? "active" : ""}`} onClick={() => setNavOpen(false)}><ClipboardList size={16} /><span>Happy Calling</span></Link>}
           <Link href="/customers" className={`side-link ${path.startsWith("/customers") ? "active" : ""}`} onClick={() => setNavOpen(false)}><Users size={16} /><span>Customers</span></Link>

@@ -92,9 +92,8 @@ export function TileGrid({ tiles }: { tiles: { key: string; href: string; tone: 
 }
 
 export function PageTransition({ path, children }: { path: string; children: React.ReactNode }) {
-  const reduce = useReducedMotion();
   return (
-    <motion.div key={path} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }}>
+    <motion.div key={path} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }}>
       {children}
     </motion.div>
   );

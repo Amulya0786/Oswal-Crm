@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { canSee } from "../src/server/scope";
 import { capabilities } from "../src/server/auth";
-import { canonicalDistrictName, sameCanonicalDistrict } from "../src/lib/india-post-places";
+import { canonicalDistrictName, districtCoverageKey, sameCanonicalDistrict } from "../src/lib/india-post-places";
+import { formatDay, formatWhen } from "../src/lib/time";
 import type { SessionUser } from "../src/lib/types";
 
 const tech: SessionUser = {
@@ -53,5 +54,27 @@ describe("CS-28", () => {
     expect(field).toContain("attempt <= 3");
     expect(assignment).not.toContain("take: 200");
     expect(assignment).not.toContain("take: 800");
+  });
+
+  it("renders Assign Queue in the sidebar and matches coverage by canonical district", () => {
+    const shell = readFileSync("src/components/shell.tsx", "utf8");
+    const engineers = readFileSync("src/app/(desk)/engineers/page.tsx", "utf8");
+    expect(shell).toContain('href="/assign"');
+    expect(shell).toContain("Assign Queue");
+    expect(shell).toContain("user.caps.assign");
+    expect(engineers).toContain("districtCoverageKey");
+    expect(engineers).not.toContain("covered.has(row.districtId)");
+    expect(districtCoverageKey("Maharashtra", "Osmanabad")).toBe(districtCoverageKey("Maharashtra", "Dharashiv"));
+    expect(sameCanonicalDistrict("Maharashtra", "Osmanabad", "Dharashiv")).toBe(true);
+  });
+
+  it("formats security timestamps with stable ASCII text", () => {
+    const stamp = formatWhen("2026-12-21T20:00:00.000Z");
+    expect(stamp).toBe("22 Dec 2026, 01:30 am");
+    expect(stamp).not.toMatch(/[\u00a0\u202f]/);
+    expect(formatDay("2026-12-22T05:30:00.000Z")).toBe("22/12/2026");
+    const security = readFileSync("src/app/(desk)/security/page.tsx", "utf8");
+    expect(security).toContain("formatWhen");
+    expect(security).not.toContain("toLocaleString");
   });
 });

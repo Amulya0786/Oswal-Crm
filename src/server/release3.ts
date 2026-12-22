@@ -174,13 +174,13 @@ export async function release3(method: string, head: string, id: string | undefi
       }),
       prisma.complaint.count({ where }),
     ]);
-    const { canonicalDistrictName } = await import("@/lib/india-post-places");
+    const { canonicalDistrictName, districtCoverageKey } = await import("@/lib/india-post-places");
     const engineers = await prisma.engineer.findMany({ where: { active: true }, select: { district: { select: { name: true } }, state: { select: { name: true } } } });
-    const covered = new Set(engineers.map((engineer) => `${engineer.state?.name ?? ""}|${canonicalDistrictName(engineer.state?.name, engineer.district?.name) || engineer.district?.name || ""}`));
+    const covered = new Set(engineers.map((engineer) => districtCoverageKey(engineer.state?.name, engineer.district?.name)).filter(Boolean));
     return json({
       rows: rows.map((row) => {
         const districtName = canonicalDistrictName(row.stateName, row.districtName) || row.districtName;
-        return { ...row, districtName, engineersInDistrict: districtName && covered.has(`${row.stateName ?? ""}|${districtName}`) ? 1 : 0 };
+        return { ...row, districtName, engineersInDistrict: districtName && covered.has(districtCoverageKey(row.stateName, districtName)) ? 1 : 0 };
       }),
       page,
       pageSize,
