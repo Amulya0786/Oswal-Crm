@@ -17,12 +17,15 @@ import {
   isOtherIssue,
   issuesForCallType,
   productFitsCategory,
+  productsForBooking,
+  serialConflictBanner,
   serialRequiredFor,
   shouldSuggestDistrictPincodes,
   tidyCode,
   tidyMobileInput,
 } from "@/lib/book-hygiene";
 import { BOOKING_BLOCKED_MESSAGE, bookingUiGate, complaintIsClosed } from "@/lib/open-mobile";
+import { validateSerial } from "@/lib/quality";
 
 type Option = {
   id: string;
@@ -133,7 +136,9 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
   const states = [...(options.states as Option[]), ...extraPlaces.filter((row) => !row.stateId)];
   const categories: Option[] = options.categories ?? [];
   const selectedCategory = categories.find((row) => row.id === categoryId);
-  const products = (options.products as Option[]).filter((row) => productFitsCategory(row, selectedCategory, companyId));
+  const products = productsForBooking(options.products as Option[], selectedCategory, companyId);
+  const serialCheck = serialUnavailable || !serial.trim() ? null : validateSerial(serial);
+  const serialProblem = serialCheck && !serialCheck.ok ? serialCheck.reason : "";
   const brands = (options.brands as Option[]).filter((row) => row.companyId === companyId);
   const issues = issuesForCallType((options.issues as Option[]) ?? [], callType, faultQuery);
   const selectedIssue = issues.find((row) => row.id === natureId) ?? ((options.issues as Option[]) ?? []).find((row) => row.id === natureId);
@@ -321,15 +326,16 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
   function chooseCategory(next: string) {
     setCategoryId(next);
     const current = (options.products as Option[]).find((row) => row.id === productId);
-    if (current && next && current.categoryId && current.categoryId !== next) setProductId("");
+    if (current && next && !productFitsCategory(current, categories.find((row) => row.id === next))) setProductId("");
     syncCompanyForCategory(next);
   }
 
   function chooseProduct(next: string) {
     setProductId(next);
     const product = (options.products as Option[]).find((row) => row.id === next);
-    if (product?.categoryId) setCategoryId(product.categoryId);
-    if (product?.companyId && product.companyId !== companyId) {
+    const jobCategory = ["installation", "insurance", "mobile application"].includes((selectedCategory?.name ?? "").trim().toLowerCase());
+    if (product?.categoryId && !jobCategory) setCategoryId(product.categoryId);
+    if (!jobCategory && product?.companyId && product.companyId !== companyId) {
       const match = companies.find((row) => row.id === product.companyId);
       if (match) {
         setCompanyId(match.id);
@@ -389,10 +395,13 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
       setError("Enter the portal ticket number or Saral ID");
       return;
     }
-    if (serialNeeded && !serialUnavailable && !tidyCode(serial)) {
-      setPending(false);
-      setError("Enter the serial, or tick Serial not available and choose a reason");
-      return;
+    if (serialNeeded && !serialUnavailable) {
+      const checked = validateSerial(serial);
+      if (!checked.ok) {
+        setPending(false);
+        setError(checked.reason);
+        return;
+      }
     }
     if (serialNeeded && serialUnavailable && !serialReason) {
       setPending(false);
@@ -453,9 +462,13 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
     const body = await response.json().catch(() => ({ error: "Could not save, please retry" }));
     setPending(false);
     if (response.status === 409) {
-      setWarning({ reason: body.reason, open: body.duplicates ?? [] });
-      setOpenComplaints((body.duplicates ?? []).map((row: { ticketNo: string; status: string }) => ({ ticketNo: row.ticketNo, status: row.status, bookDate: new Date().toISOString() })));
-      setError(body.reason ?? body.error);
+      const serialBanner = serialConflictBanner(body.reason ?? body.error, body.duplicates ?? []);
+      const serialConflict = /serial number/i.test(serialBanner);
+      setWarning({ reason: serialConflict ? serialBanner : body.reason, open: serialConflict ? [] : (body.duplicates ?? []) });
+      if (!serialConflict) {
+        setOpenComplaints((body.duplicates ?? []).map((row: { ticketNo: string; status: string }) => ({ ticketNo: row.ticketNo, status: row.status, bookDate: new Date().toISOString() })));
+      }
+      setError(serialConflict ? serialBanner : (body.reason ?? body.error));
       return;
     }
     if (!response.ok) {
@@ -621,7 +634,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
               <label className="field span-4"><span className="field-label">HP / capacity</span><input aria-label="HP or capacity" value={hpLabel} onChange={(event) => setHpLabel(event.target.value)} /></label>
               <label className="field span-4"><span className="field-label">Head</span><input aria-label="Head" value={headLabel} onChange={(event) => setHeadLabel(event.target.value)} /></label>
               <label className="field span-4"><span className="field-label">Warranty</span><input aria-label="Warranty" value={warranty} onChange={(event) => setWarranty(event.target.value)} /></label>
-              <label className="field span-6"><span className={`field-label ${serialNeeded ? "req-label" : ""}`}>Serial number{serialNeeded ? <> <i className="req-star">*</i></> : null}</span><input className={serialNeeded && !serialUnavailable ? fieldTone(Boolean(serial.trim())) : ""} aria-label="Serial number" value={serial} onChange={(event) => setSerial(event.target.value.toUpperCase())} onBlur={() => setSerial(tidyCode(serial))} disabled={serialUnavailable} /></label>
+              <label className="field span-6"><span className={`field-label ${serialNeeded ? "req-label" : ""}`}>Serial number{serialNeeded ? <> <i className="req-star">*</i></> : null}</span><input className={serialNeeded && !serialUnavailable ? fieldTone(Boolean(serial.trim()) && !serialProblem, Boolean(serialProblem)) : ""} aria-label="Serial number" value={serial} onChange={(event) => setSerial(event.target.value.toUpperCase())} onBlur={() => setSerial(serial.trim())} disabled={serialUnavailable} />{serialProblem && <span className="pill bad">{serialProblem}</span>}{serialProblem && <button type="button" className="btn line" onClick={() => { setSerialUnavailable(true); setSerial(""); }}>Mark serial not available</button>}</label>
               <label className="field span-6"><span className="field-label">Purchase date</span><input aria-label="Purchase date" type="date" value={purchaseDate} onChange={(event) => setPurchaseDate(event.target.value)} /></label>
               <label className="chip span-12"><input type="checkbox" checked={serialUnavailable} onChange={(event) => setSerialUnavailable(event.target.checked)} /> Serial not available</label>
               {serialUnavailable && <label className="field span-6"><span className="field-label req-label">Serial reason <i className="req-star">*</i></span><select className={fieldTone(Boolean(serialReason))} aria-label="Serial reason" value={serialReason} onChange={(event) => setSerialReason(event.target.value)}>{SERIAL_UNAVAILABLE_REASONS.map((reason) => <option key={reason.id} value={reason.id}>{reason.label}</option>)}</select></label>}

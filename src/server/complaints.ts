@@ -233,7 +233,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
     : null;
   if ((conflicts.blocking.length || conflicts.sameDay.length || otherOwner) && !input.acknowledgeDuplicate) {
     const reason = otherOwner && !conflicts.reason
-      ? `Serial ${serial.serial} is already linked to ${otherOwner.customerName} on ${otherOwner.ticketNo}.`
+      ? `Booking blocked: open complaint ${otherOwner.ticketNo} already exists for this serial number.`
       : conflicts.reason ?? "A similar complaint already exists";
     throw new HttpError(409, reason, {
       duplicates: [...conflicts.blocking, ...conflicts.sameDay].map((row) => ({ ticketNo: row.ticketNo, status: row.status, basis: row.basis })),
@@ -284,7 +284,10 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
         where: { serialNorm: serial.serial, callType: input.callType, status: { in: ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"] } },
         select: { ticketNo: true },
       });
-      if (openSame) throw new HttpError(409, `Open ticket ${openSame.ticketNo} already covers this serial and call type`);
+      if (openSame) throw new HttpError(409, `Booking blocked: open complaint ${openSame.ticketNo} already exists for this serial number.`, {
+        reason: `Booking blocked: open complaint ${openSame.ticketNo} already exists for this serial number.`,
+        duplicates: [{ ticketNo: openSame.ticketNo, basis: "same serial" }],
+      });
     }
     const ticketNo = await nextTicketNo(bookDate, tx);
     const party = await ensureCustomer(tx, {

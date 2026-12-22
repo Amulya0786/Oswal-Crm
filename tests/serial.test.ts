@@ -10,6 +10,8 @@ describe("serial at booking", () => {
     expect(validateSerial("11111").ok).toBe(false);
     expect(validateSerial("123").ok).toBe(false);
     expect(validateSerial("no").ok).toBe(false);
+    expect(validateSerial("AB=12345").ok).toBe(false);
+    expect(validateSerial("AB/12345").ok).toBe(false);
     const ok = validateSerial("hso-2707");
     expect(ok).toEqual({ ok: true, serial: "HSO2707" });
   });
@@ -93,6 +95,7 @@ describe("serial at booking", () => {
     }];
     const hit = bookingConflicts(rows, { phone: "9999999999", serialNo: "hso-2707", customerName: "New", companyId: "co" }, now);
     expect(hit.blocking[0]?.basis).toBe("same serial");
+    expect(hit.reason).toBe("Booking blocked: open complaint OPL261101002 already exists for this serial number.");
     expect(hit.sameDay).toHaveLength(0);
   });
 });

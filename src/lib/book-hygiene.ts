@@ -1,4 +1,5 @@
 import { normalizePhone } from "./mask";
+import { validateSerial } from "./quality";
 
 export const BOOK_CALL_TYPES = [
   { id: "BREAKDOWN", label: "Breakdown" },
@@ -14,6 +15,10 @@ export const INSTALL_FAULTS = [
   "Borewell Issue",
   "Material Short / Damaged",
   "Commissioning Pending",
+  "Complete Row Material Not Provided",
+  "Complete Installation not done",
+  "Wrong Material Provided at site",
+  "Head Selection Issue",
   "Other",
 ] as const;
 
@@ -29,6 +34,11 @@ export const INSURANCE_FAULTS = [
   "Wire / Cable Theft",
   "Lightning / Storm Damage",
   "Fire Damage",
+  "Solar Module Damage",
+  "Controller Stolen",
+  "Wire Theft",
+  "Module/Panel Theft",
+  "Pumpset theft",
   "Other",
 ] as const;
 
@@ -88,7 +98,7 @@ export function bookCardChecks(input: BookCheckInput) {
   const portalRequired = Boolean(input.portal);
   const mobileOk = /^[6-9]\d{9}$/.test(input.phone);
   const nameOk = input.customerName.trim().length >= 2;
-  const serialOk = !serialNeeded || input.serialUnavailable || Boolean(input.serial.trim());
+  const serialOk = !serialNeeded || input.serialUnavailable || validateSerial(input.serial).ok;
   const card1 = [mobileOk, nameOk, Boolean(input.stateId), Boolean(input.districtId)];
   const card2 = [
     Boolean(input.categoryId),
@@ -134,17 +144,46 @@ export function productFitsCategory(
   category: { id: string; name: string } | undefined,
   companyId?: string,
 ) {
-  if (companyId && product.companyId && product.companyId !== companyId) return false;
-  if (!category) return true;
+  if (!category) return !companyId || !product.companyId || product.companyId === companyId;
   const productName = product.name.trim().toLowerCase();
   const categoryName = category.name.trim().toLowerCase();
-  if (categoryName === "installation" || categoryName === "insurance") return true;
+  const jobCategory = categoryName === "installation" || categoryName === "insurance" || categoryName === "mobile application";
+  if (!jobCategory && companyId && product.companyId && product.companyId !== companyId) return false;
+  if (categoryName === "installation") return true;
+  if (categoryName === "insurance") {
+    return /(solar|panel|module|inverter|rooftop|controller|structure|pump)/.test(productName) || product.categoryId === category.id;
+  }
+  if (categoryName === "mobile application") {
+    return product.categoryId === category.id || /(mobile|rms|iot|\bapp\b)/.test(productName);
+  }
+  if (companyId && product.companyId && product.companyId !== companyId) return false;
   if (product.categoryId && product.categoryId === category.id) return true;
   if (categoryName && (productName.includes(categoryName) || categoryName.includes(productName))) return true;
   if (categoryName === "solar" && productName.includes("solar")) return true;
-  if (categoryName === "domestic" && /(domestic|mini|submersible|monoblock|openwell|agriculture|priming)/.test(productName)) return true;
+  if (categoryName === "domestic" && /(domestic|mini|submersible|monoblock|openwell|agriculture|priming|induction|motor)/.test(productName)) return true;
   if (categoryName.includes("wire") && /(solar|wire|cable)/.test(productName)) return true;
   return false;
+}
+
+export function productsForBooking<T extends { categoryId?: string | null; name: string; companyId?: string }>(
+  products: T[],
+  category: { id: string; name: string } | undefined,
+  companyId?: string,
+) {
+  const matched = products.filter((row) => productFitsCategory(row, category, companyId));
+  if (matched.length) return matched;
+  const companyRows = products.filter((row) => !companyId || !row.companyId || row.companyId === companyId);
+  return companyRows.length ? companyRows : products;
+}
+
+export function serialConflictBanner(reason: string | null | undefined, duplicates: { ticketNo?: string; basis?: string }[] = []) {
+  const serialHit = duplicates.find((row) => (row.basis ?? "").includes("serial"));
+  const text = String(reason ?? "");
+  if (serialHit?.ticketNo || /serial/i.test(text)) {
+    const ticketNo = serialHit?.ticketNo || text.match(/OPL[-A-Z0-9]+/i)?.[0] || "this serial";
+    return `Booking blocked: open complaint ${ticketNo} already exists for this serial number.`;
+  }
+  return text;
 }
 
 export function canAssignOnDesk(role: string | null | undefined) {

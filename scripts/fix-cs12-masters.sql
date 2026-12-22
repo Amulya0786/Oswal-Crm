@@ -86,10 +86,42 @@ FROM (
     ('Civil Work Pending', false),
     ('Borewell Issue', false),
     ('Material Short / Damaged', false),
-    ('Commissioning Pending', false)
+    ('Commissioning Pending', false),
+    ('Complete Row Material Not Provided', false),
+    ('Complete Installation not done', false),
+    ('Wrong Material Provided at site', false),
+    ('Head Selection Issue', false),
+    ('Solar Module Damage', true),
+    ('Controller Stolen', true),
+    ('Wire Theft', true),
+    ('Module/Panel Theft', true)
 ) AS fault(name, insurance)
 WHERE NOT EXISTS (
   SELECT 1 FROM "ComplaintIssue" existing WHERE lower(existing.name) = lower(fault.name)
+);
+
+INSERT INTO "Product" (id, "companyId", name, sku, "categoryId", type, active, "updatedAt")
+SELECT
+  'cs12_' || md5(item.sku),
+  company.id,
+  item.name,
+  item.sku,
+  category.id,
+  item.type,
+  true,
+  NOW()
+FROM (
+  VALUES
+    ('APP-IOT', 'Oswal Mobile App / IoT Controller', 'Mobile Application', 'PUMPS', 'MOBILE_APP'),
+    ('APP-RMS', 'Solar RMS / Mobile App', 'Mobile Application', 'PUMPS', 'MOBILE_APP'),
+    ('IND-MOTOR', 'Induction Motors', 'Domestic', 'PUMPS', 'MOTOR'),
+    ('SOL-STRUCT', 'Solar Structure', 'Solar', 'PUMPS', 'SOLAR')
+) AS item(sku, name, category, company, type)
+JOIN "Company" company ON company.code = item.company
+JOIN "Category" category ON lower(category.name) = lower(item.category)
+WHERE NOT EXISTS (
+  SELECT 1 FROM "Product" existing
+  WHERE existing.sku = item.sku OR lower(existing.name) = lower(item.name)
 );
 
 COMMIT;

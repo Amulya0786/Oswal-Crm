@@ -22,6 +22,8 @@ export function serialReasonLabel(id: string | null | undefined) {
 
 /** Empty is allowed only through resolveSerial. A value, if present, must be a real serial. */
 export function validateSerial(input: string | null | undefined): { ok: true; serial: string } | { ok: false; reason: string } {
+  const raw = String(input ?? "").trim();
+  if (/[^A-Za-z0-9\s._-]/.test(raw)) return { ok: false, reason: "Serial cannot contain special characters such as = or /" };
   const serial = normaliseSerial(input);
   if (!serial) return { ok: false, reason: "Enter a serial, or mark it as not available" };
   if (serial.length < 5) return { ok: false, reason: "Serial is too short" };

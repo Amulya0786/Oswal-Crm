@@ -14,6 +14,21 @@ const FAULTS = [
   "Borewell Issue",
   "Material Short / Damaged",
   "Commissioning Pending",
+  "Complete Row Material Not Provided",
+  "Complete Installation not done",
+  "Wrong Material Provided at site",
+  "Head Selection Issue",
+  "Solar Module Damage",
+  "Controller Stolen",
+  "Wire Theft",
+  "Module/Panel Theft",
+];
+
+const EXTRA_PRODUCTS = [
+  { sku: "APP-IOT", name: "Oswal Mobile App / IoT Controller", category: "Mobile Application", company: "PUMPS", type: "MOBILE_APP" },
+  { sku: "APP-RMS", name: "Solar RMS / Mobile App", category: "Mobile Application", company: "PUMPS", type: "MOBILE_APP" },
+  { sku: "IND-MOTOR", name: "Induction Motors", category: "Domestic", company: "PUMPS", type: "MOTOR" },
+  { sku: "SOL-STRUCT", name: "Solar Structure", category: "Solar", company: "PUMPS", type: "SOLAR" },
 ];
 
 function nameMatches(productName, categoryName) {
@@ -32,6 +47,31 @@ function nameMatches(productName, categoryName) {
 
 /** Link uncategorised products and insert missing faults. Never deletes rows. */
 export async function fixCs12Masters(prisma) {
+  for (const name of ["Mobile Application", "Domestic", "Installation", "Solar"]) {
+    const existing = await prisma.category.findFirst({ where: { name: { equals: name, mode: "insensitive" } }, select: { id: true } });
+    if (!existing) await prisma.category.create({ data: { name, companyCode: "PUMPS" } });
+  }
+  const insurance = await prisma.category.findFirst({ where: { name: { equals: "Insurance", mode: "insensitive" } }, select: { id: true } });
+  if (!insurance) await prisma.category.create({ data: { name: "Insurance", companyCode: "SOLAR" } });
+
+  const companiesNow = await prisma.company.findMany({ select: { id: true, code: true } });
+  const companyIdByCode = new Map(companiesNow.map((row) => [row.code, row.id]));
+  const categoriesNow = await prisma.category.findMany({ select: { id: true, name: true } });
+  for (const item of EXTRA_PRODUCTS) {
+    const companyId = companyIdByCode.get(item.company);
+    const categoryId = categoriesNow.find((row) => row.name.toLowerCase() === item.category.toLowerCase())?.id;
+    if (!companyId || !categoryId) continue;
+    const found = await prisma.product.findFirst({
+      where: { OR: [{ companyId, sku: item.sku }, { name: { equals: item.name, mode: "insensitive" } }] },
+      select: { id: true, categoryId: true },
+    });
+    if (!found) {
+      await prisma.product.create({ data: { companyId, sku: item.sku, name: item.name, type: item.type, categoryId, active: true } });
+    } else if (found.categoryId !== categoryId && item.category !== "Solar") {
+      await prisma.product.update({ where: { id: found.id }, data: { categoryId } });
+    }
+  }
+
   const [products, categories, companies] = await Promise.all([
     prisma.product.findMany({ where: { categoryId: null }, select: { id: true, name: true, companyId: true, sku: true } }),
     prisma.category.findMany({ select: { id: true, name: true, companyCode: true } }),

@@ -7,6 +7,8 @@ import {
   companyForCategory,
   issuesForCallType,
   productFitsCategory,
+  productsForBooking,
+  serialConflictBanner,
   serialRequiredFor,
   shouldSuggestDistrictPincodes,
   tidyCode,
@@ -42,6 +44,9 @@ describe("book hygiene", () => {
     expect(issuesForCallType(mixed, "BREAKDOWN", "app not").map((row) => row.name)).toEqual(["App not working,Others"]);
     expect(issuesForCallType(mixed, "INSURANCE").map((row) => row.name)).toContain("Pumpset Theft");
     expect(issuesForCallType(mixed, "INSTALLATION").map((row) => row.name)).toContain("Pipe Damaged");
+    const more = [...mixed, { id: "9", name: "Head Selection Issue" }, { id: "10", name: "Solar Module Damage" }, { id: "11", name: "Controller Stolen" }, { id: "12", name: "Wire Theft" }, { id: "13", name: "Module/Panel Theft" }];
+    expect(issuesForCallType(more, "INSTALLATION").map((row) => row.name)).toContain("Head Selection Issue");
+    expect(issuesForCallType(more, "INSURANCE").map((row) => row.name)).toEqual(expect.arrayContaining(["Solar Module Damage", "Controller Stolen", "Wire Theft", "Module/Panel Theft"]));
   });
 
   it("requires a serial for breakdown and insurance only", () => {
@@ -109,5 +114,42 @@ describe("book hygiene", () => {
     expect(shouldSuggestDistrictPincodes("st", "di", "")).toBe(true);
     expect(shouldSuggestDistrictPincodes("st", "di", "152123")).toBe(false);
     expect(shouldSuggestDistrictPincodes("", "di", "")).toBe(false);
+  });
+
+  it("lists Mobile Application, Insurance solar models, and Domestic induction motors", () => {
+    const rows = [
+      { id: "app", name: "Oswal Mobile App / IoT Controller", categoryId: "mobile", companyId: "pumps" },
+      { id: "rms", name: "Solar RMS / Mobile App", categoryId: "mobile", companyId: "pumps" },
+      { id: "panel", name: "Solar- Module/Panel", categoryId: "solar", companyId: "pumps" },
+      { id: "sub", name: "Solar Submersible Pump", categoryId: "solar", companyId: "pumps" },
+      { id: "mono", name: "Solar- Mono Block/Surface", categoryId: "solar", companyId: "pumps" },
+      { id: "ctrl", name: "Solar- Controller", categoryId: "solar", companyId: "pumps" },
+      { id: "struct", name: "Solar Structure", categoryId: "solar", companyId: "pumps" },
+      { id: "inv", name: "Inverter 3 kW", categoryId: "inverter", companyId: "solar" },
+      { id: "motor", name: "Induction Motors", categoryId: "domestic", companyId: "pumps" },
+    ];
+    expect(productsForBooking(rows, { id: "mobile", name: "Mobile Application" }, "pumps").map((row) => row.name)).toEqual([
+      "Oswal Mobile App / IoT Controller",
+      "Solar RMS / Mobile App",
+    ]);
+    const insurance = productsForBooking(rows, { id: "insurance", name: "Insurance" }, "solar").map((row) => row.name);
+    expect(insurance).toEqual(expect.arrayContaining([
+      "Solar- Module/Panel",
+      "Solar Submersible Pump",
+      "Solar- Mono Block/Surface",
+      "Solar- Controller",
+      "Solar Structure",
+      "Inverter 3 kW",
+    ]));
+    expect(productsForBooking(rows, { id: "domestic", name: "Domestic" }, "pumps").map((row) => row.name)).toContain("Induction Motors");
+    expect(productsForBooking(rows, { id: "install", name: "Installation" }, "pumps").map((row) => row.name)).toContain("Induction Motors");
+    expect(productsForBooking([], { id: "mobile", name: "Mobile Application" }, "pumps")).toEqual([]);
+    expect(productsForBooking(rows, { id: "empty", name: "Unknown category" }, "pumps").length).toBeGreaterThan(0);
+  });
+
+  it("names a serial conflict without calling it a mobile duplicate", () => {
+    const banner = serialConflictBanner("Open ticket OPL-9 already matches (same serial).", [{ ticketNo: "OPL-9", basis: "same serial" }]);
+    expect(banner).toBe("Booking blocked: open complaint OPL-9 already exists for this serial number.");
+    expect(banner).not.toContain("mobile");
   });
 });

@@ -111,7 +111,8 @@ export function bookingConflicts(
   const sameDay = matches.filter((row) => row.sameDay);
   const lead = blocking[0] ?? sameDay[0] ?? null;
   let reason: string | null = null;
-  if (blocking[0]) reason = `Open ticket ${blocking[0].ticketNo} already matches (${blocking[0].basis}).`;
+  if (blocking[0]?.basis === "same serial") reason = `Booking blocked: open complaint ${blocking[0].ticketNo} already exists for this serial number.`;
+  else if (blocking[0]) reason = `Open ticket ${blocking[0].ticketNo} already matches (${blocking[0].basis}).`;
   else if (sameDay[0]) reason = `Same-day duplicate of ${sameDay[0].ticketNo} (${sameDay[0].basis}).`;
   return { blocking, sameDay, reason, lead };
 }

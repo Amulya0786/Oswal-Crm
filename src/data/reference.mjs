@@ -100,6 +100,11 @@ export const CATEGORIES = [
   ["Solar panel", "SOLAR"],
   ["Rooftop system", "SOLAR"],
   ["Inverter", "SOLAR"],
+  ["Mobile Application", "PUMPS"],
+  ["Domestic", "PUMPS"],
+  ["Installation", "PUMPS"],
+  ["Insurance", "SOLAR"],
+  ["Solar", "PUMPS"],
 ];
 
 export const PRODUCTS = [
@@ -118,6 +123,10 @@ export const PRODUCTS = [
   ["CTRL-AC", "AC controller", "Controller", "PUMPS", "CONTROLLER"],
   ["CTRL-DC", "DC controller", "Controller", "PUMPS", "CONTROLLER"],
   ["RMS-1", "RMS unit", "RMS", "PUMPS", "RMS"],
+  ["APP-IOT", "Oswal Mobile App / IoT Controller", "Mobile Application", "PUMPS", "MOBILE_APP"],
+  ["APP-RMS", "Solar RMS / Mobile App", "Mobile Application", "PUMPS", "MOBILE_APP"],
+  ["IND-MOTOR", "Induction Motors", "Domestic", "PUMPS", "MOTOR"],
+  ["SOL-STRUCT", "Solar Structure", "Solar", "PUMPS", "SOLAR"],
   ["PANEL-540", "Solar panel 540 W", "Solar panel", "SOLAR", "PANEL"],
   ["ROOF-3KW", "Rooftop 3 kW", "Rooftop system", "SOLAR", "ROOFTOP"],
   ["INV-3KW", "Inverter 3 kW", "Inverter", "SOLAR", "INVERTER"],
@@ -152,6 +161,14 @@ export const NATURES = [
   "Wire / Cable Theft",
   "Lightning / Storm Damage",
   "Fire Damage",
+  "Complete Row Material Not Provided",
+  "Complete Installation not done",
+  "Wrong Material Provided at site",
+  "Head Selection Issue",
+  "Solar Module Damage",
+  "Controller Stolen",
+  "Wire Theft",
+  "Module/Panel Theft",
   "Other",
 ];
 
