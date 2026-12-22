@@ -1,4 +1,4 @@
-package com.oswal.service;
+package com.oswalpumps.field;
 
 import com.getcapacitor.BridgeActivity;
 

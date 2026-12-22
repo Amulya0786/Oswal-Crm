@@ -1,14 +1,14 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-const serverUrl = process.env.CAP_SERVER_URL || "http://10.0.2.2:3000/field";
+const serverUrl = process.env.CAP_SERVER_URL || "https://oswal-service-ovg93.ondigitalocean.app/field";
 
 const config: CapacitorConfig = {
-  appId: "com.oswal.service",
-  appName: "Oswal Service",
+  appId: "com.oswalpumps.field",
+  appName: "Oswal Field",
   webDir: "www",
   server: {
     url: serverUrl,
-    cleartext: serverUrl.startsWith("http://"),
+    cleartext: false,
     androidScheme: "https",
   },
   plugins: {

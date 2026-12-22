@@ -158,4 +158,13 @@ describe("book complaint screen", () => {
     expect(html).not.toContain("Previous ticket closed wrongly");
     expect(html.match(/<button class="btn log-complaint"[^>]*>/)?.[0] ?? "").not.toContain("disabled");
   });
+
+  it("uses the serial banner on the companion blocks when the conflict is a serial", async () => {
+    const { SERIAL_BLOCKED_MESSAGE } = await import("../src/lib/open-mobile");
+    const source = await import("node:fs").then((fs) => fs.readFileSync(new URL("../src/components/book-form.tsx", import.meta.url), "utf8"));
+    expect(source).toContain("serialBlock || BOOKING_BLOCKED_MESSAGE");
+    expect(source).toContain("{serialBlock || SERIAL_BLOCKED_MESSAGE}");
+    expect(SERIAL_BLOCKED_MESSAGE).toContain("serial number");
+    expect(SERIAL_BLOCKED_MESSAGE).not.toContain("mobile");
+  });
 });

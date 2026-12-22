@@ -38,6 +38,7 @@ export const INSURANCE_FAULTS = [
   "Controller Stolen",
   "Wire Theft",
   "Module/Panel Theft",
+  "Module Burnt",
   "Pumpset theft",
   "Other",
 ] as const;

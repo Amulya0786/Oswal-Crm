@@ -30,6 +30,7 @@ export function openComplaintMessage(ticketNo: string) {
 }
 
 export const BOOKING_BLOCKED_MESSAGE = "Booking blocked: an open complaint already exists for this mobile. Add a follow-up note above, or close it first.";
+export const SERIAL_BLOCKED_MESSAGE = "Booking blocked: an open complaint already exists for this serial number. Add a follow-up note on that ticket, or close it first.";
 export const BOOKING_BLOCKED_PILL = "Open complaint active — booking blocked";
 
 export function openComplaintsForMobile(rows: MobileComplaintRef[], submittedPhone: string) {

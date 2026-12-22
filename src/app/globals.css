@@ -274,6 +274,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .empty-inline { justify-items: start; text-align: left; padding: 8px 0; }
 .field-app { max-width: 480px; margin: 0 auto; padding: 16px 16px 40px; display: grid; gap: 12px; background: var(--paper); min-height: 100vh; }
 .field-bar { display: flex; align-items: center; gap: 10px; }
+.field-tabs { display: flex; gap: 8px; }
+.field-tabs button { border: 1px solid #d5e4db; background: #fff; border-radius: 999px; padding: 8px 12px; }
+.field-tabs button.on { background: #02502f; color: #fff; }
+.field-district { display: grid; gap: 8px; }
+.field-district-head, .field-visit-open { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%; border: 0; background: transparent; text-align: left; padding: 0; }
+.field-district-head { background: #02502f; color: #fff; border-radius: 12px; padding: 10px 12px; }
 .field-bar .logo-full { height: 48px; width: auto; max-width: 160px; object-fit: contain; }
 .field-app h1 { font-family: var(--display); margin: 0; font-size: 28px; }
 .empty-inline b, .empty-state h2 { font-family: var(--display); margin: 0; }

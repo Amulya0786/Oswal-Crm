@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.oswal.service"
+    namespace "com.oswalpumps.field"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.oswal.service"
+        applicationId "com.oswalpumps.field"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

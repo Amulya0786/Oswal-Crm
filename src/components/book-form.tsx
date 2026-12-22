@@ -24,7 +24,7 @@ import {
   tidyCode,
   tidyMobileInput,
 } from "@/lib/book-hygiene";
-import { BOOKING_BLOCKED_MESSAGE, bookingUiGate, complaintIsClosed } from "@/lib/open-mobile";
+import { BOOKING_BLOCKED_MESSAGE, SERIAL_BLOCKED_MESSAGE, bookingUiGate, complaintIsClosed } from "@/lib/open-mobile";
 import { validateSerial } from "@/lib/quality";
 
 type Option = {
@@ -129,6 +129,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
   const [civilWorkDone, setCivilWorkDone] = useState(false);
   const [faultQuery, setFaultQuery] = useState("");
   const [companyNote, setCompanyNote] = useState("");
+  const [serialBlock, setSerialBlock] = useState("");
 
   const districts = stateId
     ? [...(options.districts as Option[]), ...extraPlaces.filter((row) => row.stateId)].filter((row) => row.stateId === stateId)
@@ -464,6 +465,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
     if (response.status === 409) {
       const serialBanner = serialConflictBanner(body.reason ?? body.error, body.duplicates ?? []);
       const serialConflict = /serial number/i.test(serialBanner);
+      setSerialBlock(serialConflict ? serialBanner : "");
       setWarning({ reason: serialConflict ? serialBanner : body.reason, open: serialConflict ? [] : (body.duplicates ?? []) });
       if (!serialConflict) {
         setOpenComplaints((body.duplicates ?? []).map((row: { ticketNo: string; status: string }) => ({ ticketNo: row.ticketNo, status: row.status, bookDate: new Date().toISOString() })));
@@ -574,7 +576,12 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
           <button type="button" className="btn line" onClick={() => setHistoryOpen(true)}>View 360°</button>
         </section>
       )}
-      {liveOpen.length > 0 && (
+      {serialBlock && (
+        <section className="open-complaint-banner" role="alert" aria-label="Open serial complaint already exists">
+          <h2>{serialBlock || SERIAL_BLOCKED_MESSAGE}</h2>
+        </section>
+      )}
+      {liveOpen.length > 0 && !serialBlock && (
         <section className="open-complaint-banner" role="alert" aria-label="Open complaint already exists">
           <h2>Open complaint already on file</h2>
           {liveOpen.map((row) => (
@@ -732,7 +739,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
               {(history?.complaints.length ?? 0) > 0 && <button type="button" className="btn line" onClick={() => setHistoryOpen(true)}>Past Complaints · Customer 360°</button>}
               <span className={`pill ${readyToBook ? "good" : "warn"}`}>{readyToBook ? "Ready to Book" : "Not ready yet"}</span>
             </div>
-            {gate.blocked && <p className="booking-blocked" role="alert">{BOOKING_BLOCKED_MESSAGE}</p>}
+            {(gate.blocked || serialBlock) && <p className="booking-blocked" role="alert">{serialBlock || BOOKING_BLOCKED_MESSAGE}</p>}
             {liveOpen.length > 0 && (
               <div className="open-complaint-side">
                 {liveOpen.map((row) => (
@@ -755,7 +762,7 @@ export function BookForm({ options, scope, seed }: { options: Record<string, any
         </aside>
         {error && <div className="banner bad">{error}</div>}
         <div className="book-sticky">
-          {gate.blocked ? <p className="booking-blocked" role="alert">{BOOKING_BLOCKED_MESSAGE}</p> : <span className="muted">Ctrl+Enter logs the complaint</span>}
+          {serialBlock || gate.blocked ? <p className="booking-blocked" role="alert">{serialBlock || BOOKING_BLOCKED_MESSAGE}</p> : <span className="muted">Ctrl+Enter logs the complaint</span>}
           <button type="button" className="btn line" onClick={() => window.location.reload()}>Cancel</button>
           <button className="btn log-complaint" disabled={pending || gate.blocked}>{pending ? <><span className="btn-spinner" aria-hidden /> Logging…</> : "Log Complaint"}</button>
         </div>

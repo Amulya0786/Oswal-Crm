@@ -1,6 +1,6 @@
 import { getScope, rejectTemporaryPassword } from "@/server/auth";
 import { fail, json, readJson } from "@/server/http";
-import { checkIn, earnings, fieldClose, issueCloseOtp, todayVisits } from "@/server/field";
+import { checkIn, earnings, fieldClose, fieldVisitDetail, fieldVisits, issueCloseOtp, todayVisits } from "@/server/field";
 import { respondToOffer } from "@/server/assignment";
 import { updateComplaint } from "@/server/complaints";
 import { prisma } from "@/server/db";
@@ -10,13 +10,19 @@ async function actor() {
   return user;
 }
 
-export async function GET(_req: Request, context: { params: Promise<{ slug: string[] }> }) {
+export async function GET(req: Request, context: { params: Promise<{ slug: string[] }> }) {
   try {
     const user = await actor();
     if (!user) return json({ error: "Sign in" }, 401);
     rejectTemporaryPassword(user);
     const { slug } = await context.params;
     if (slug[0] === "today") return json({ visits: await todayVisits(user) });
+    if (slug[0] === "visits") {
+      const tab = new URL(req.url).searchParams.get("tab");
+      const safe = tab === "hold" || tab === "done" ? tab : "open";
+      return json({ visits: await fieldVisits(user, safe) });
+    }
+    if (slug[0] === "visit" && slug[1]) return json(await fieldVisitDetail(user, slug[1]));
     if (slug[0] === "earnings") return json(await earnings(user));
     if (slug[0] === "parts") return json({ parts: await prisma.sparePart.findMany({ where: { active: true }, orderBy: { name: "asc" }, take: 200 }) });
     return json({ error: "Not found" }, 404);
@@ -60,6 +66,14 @@ export async function POST(req: Request, context: { params: Promise<{ slug: stri
     }
     if (slug[0] === "otp") return json(await issueCloseOtp(user, String(body.complaintId)));
     if (slug[0] === "close") return json(await fieldClose(user, String(body.complaintId), body));
+    if (slug[0] === "spare") {
+      const complaint = await prisma.complaint.findFirst({ where: { id: String(body.complaintId), ...(user.engineerId ? { engineerId: user.engineerId } : {}) } });
+      if (!complaint) return json({ error: "Visit not found" }, 404);
+      const partName = String(body.partName ?? "").trim().slice(0, 80);
+      if (!partName) return json({ error: "Name the spare part" }, 400);
+      await prisma.spareRequest.create({ data: { complaintId: complaint.id, partName, qty: Math.max(1, Number(body.qty) || 1), status: "REQUESTED" } });
+      return remember({ ok: true });
+    }
     if (slug[0] === "hold") {
       const complaint = await prisma.complaint.findUnique({ where: { id: String(body.complaintId) } });
       if (!complaint) return json({ error: "Visit not found" }, 404);

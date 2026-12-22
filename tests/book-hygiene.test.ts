@@ -47,6 +47,7 @@ describe("book hygiene", () => {
     const more = [...mixed, { id: "9", name: "Head Selection Issue" }, { id: "10", name: "Solar Module Damage" }, { id: "11", name: "Controller Stolen" }, { id: "12", name: "Wire Theft" }, { id: "13", name: "Module/Panel Theft" }];
     expect(issuesForCallType(more, "INSTALLATION").map((row) => row.name)).toContain("Head Selection Issue");
     expect(issuesForCallType(more, "INSURANCE").map((row) => row.name)).toEqual(expect.arrayContaining(["Solar Module Damage", "Controller Stolen", "Wire Theft", "Module/Panel Theft"]));
+    expect(issuesForCallType([...more, { id: "14", name: "Module Burnt" }], "INSURANCE").map((row) => row.name)).toContain("Module Burnt");
   });
 
   it("requires a serial for breakdown and insurance only", () => {

@@ -94,7 +94,8 @@ FROM (
     ('Solar Module Damage', true),
     ('Controller Stolen', true),
     ('Wire Theft', true),
-    ('Module/Panel Theft', true)
+    ('Module/Panel Theft', true),
+    ('Module Burnt', true)
 ) AS fault(name, insurance)
 WHERE NOT EXISTS (
   SELECT 1 FROM "ComplaintIssue" existing WHERE lower(existing.name) = lower(fault.name)

@@ -169,6 +169,7 @@ export const NATURES = [
   "Controller Stolen",
   "Wire Theft",
   "Module/Panel Theft",
+  "Module Burnt",
   "Other",
 ];
 

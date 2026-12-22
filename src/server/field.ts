@@ -15,24 +15,45 @@ function requireTech(user: SessionUser) {
   return user.engineerId;
 }
 
+const VISIT_SELECT = {
+  id: true, ticketNo: true, customerName: true, phone: true, address: true, districtName: true, areaName: true, pincode: true,
+  status: true, scheduleDate: true, productDetails: true, serialPending: true, lat: true, lng: true, natureText: true,
+  slaDueAt: true, portal: true, customerId: true, holdReason: true,
+} as const;
+
 export async function todayVisits(user: SessionUser) {
+  return fieldVisits(user, "open");
+}
+
+export async function fieldVisits(user: SessionUser, tab: "open" | "hold" | "done" = "open") {
   if (!user.engineerId) return [];
-  const today = kolkataYmd();
-  const start = new Date(Date.UTC(today.y, today.m - 1, today.d, -5, -30));
-  const end = new Date(start.getTime() + 86400000);
+  const status = tab === "hold"
+    ? ["PENDING"]
+    : tab === "done"
+      ? ["CLOSED", "CLOSED_UNVERIFIED", "HAPPY_CALLING", "PENDING_CLOSURE"]
+      : ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"];
   return prisma.complaint.findMany({
-    where: {
-      engineerId: user.engineerId,
-      status: { in: ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING"] },
-      OR: [{ scheduleDate: null }, { scheduleDate: { gte: start, lt: end } }],
-    },
-    orderBy: { scheduleDate: "asc" },
-    take: 50,
-    select: {
-      id: true, ticketNo: true, customerName: true, phone: true, address: true, districtName: true, pincode: true,
-      status: true, scheduleDate: true, productDetails: true, serialPending: true, lat: true, lng: true, natureText: true,
-    },
+    where: { engineerId: user.engineerId, status: { in: status } },
+    orderBy: [{ districtName: "asc" }, { slaDueAt: "asc" }],
+    take: 200,
+    select: VISIT_SELECT,
   });
+}
+
+export async function fieldVisitDetail(user: SessionUser, complaintId: string) {
+  if (!user.engineerId) throw new HttpError(403, "Technician login required");
+  const visit = await prisma.complaint.findFirst({
+    where: { id: complaintId, engineerId: user.engineerId },
+    select: { ...VISIT_SELECT, serialNo: true, problemNote: true },
+  });
+  if (!visit) throw new HttpError(404, "That visit is not on your list");
+  const history = await prisma.complaint.findMany({
+    where: { phone: visit.phone, id: { not: visit.id } },
+    orderBy: { bookDate: "desc" },
+    take: 12,
+    select: { ticketNo: true, status: true, bookDate: true, natureText: true, districtName: true },
+  });
+  return { visit, history };
 }
 
 export async function checkIn(user: SessionUser, complaintId: string, kind: "START" | "ARRIVE", lat?: number | null, lng?: number | null) {

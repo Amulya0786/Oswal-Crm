@@ -22,6 +22,7 @@ const FAULTS = [
   "Controller Stolen",
   "Wire Theft",
   "Module/Panel Theft",
+  "Module Burnt",
 ];
 
 const EXTRA_PRODUCTS = [
