@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, ClipboardList, Clock, LayoutDashboard, Library, LineChart, LogOut, PanelLeft, Search, Settings, Shield, Upload, Users } from "lucide-react";
+import { BarChart3, Building2, ClipboardList, Clock, LayoutDashboard, Library, LineChart, LogOut, PanelLeft, Search, Settings, Shield, Sun, Upload, Users } from "lucide-react";
 import type { SessionUser } from "@/lib/types";
+import { canSelectAllCompanies, companyTheme } from "@/lib/company-scope";
 import { ROLE_LABEL } from "@/lib/labels";
 import { DESK_LABEL, type FieldLang } from "@/lib/i18n";
 import { phrase } from "@/lib/desk-copy";
@@ -106,8 +107,10 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   const [menus, setMenus] = useState<Record<string, boolean>>({ Masters: false, Complaint: true, Reports: false, Security: false });
   const [hits, setHits] = useState<{ complaints: { id: string; ticketNo: string; customerName: string; status: string }[]; customers: { id: string; name: string; phone: string }[]; engineers: { id: string; name: string }[] }>({ complaints: [], customers: [], engineers: [] });
   const [today, setToday] = useState("");
-  const current = user.companies.find((company) => company.id === scope);
-  const logo = current?.code === "SOLAR" ? "SOLAR" : "PUMPS";
+  const theme = companyTheme(scope, user.companies);
+  const logo = theme === "solar" ? "SOLAR" : "PUMPS";
+  const companies = [...user.companies].sort((a, b) => (a.code === "PUMPS" ? 0 : 1) - (b.code === "PUMPS" ? 0 : 1));
+  const showSwitcher = canSelectAllCompanies(user) && user.companies.length > 1;
 
   const groups = GROUPS.map((group) => ({
     ...group,
@@ -212,8 +215,47 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   }, [path, version]);
 
   async function choose(companyId: string) {
-    await fetch("/api/company", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId }) });
+    const response = await fetch("/api/company", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId }) });
+    if (!response.ok) {
+      showToast("Could not change company view");
+      return;
+    }
     router.refresh();
+  }
+
+  function CompanySwitcher({ compact = false }: { compact?: boolean }) {
+    if (!showSwitcher) {
+      const only = user.companies[0];
+      return (
+        <span className={`company-pill static ${theme}`} aria-label="Company">
+          {theme === "solar" ? <Sun size={14} /> : <Building2 size={14} />}
+          {only?.shortName || only?.name || "Company"}
+        </span>
+      );
+    }
+    return (
+      <div className={`company-switcher ${compact ? "compact" : ""}`} role="group" aria-label="Company view">
+        <button type="button" className={scope === "all" ? "active all" : ""} aria-pressed={scope === "all"} onClick={() => choose("all")}>
+          All Companies
+        </button>
+        {companies.map((company) => {
+          const solar = company.code === "SOLAR";
+          const active = scope === company.id;
+          return (
+            <button
+              key={company.id}
+              type="button"
+              className={active ? `active ${solar ? "solar" : "pumps"}` : ""}
+              aria-pressed={active}
+              onClick={() => choose(company.id)}
+            >
+              {solar ? <Sun size={14} /> : <Building2 size={14} />}
+              {company.shortName || company.name}
+            </button>
+          );
+        })}
+      </div>
+    );
   }
 
   const trail = [{ href: "/", label: "Desk" }];
@@ -224,7 +266,7 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
   }
 
   return (
-    <div className={`app ${collapsed ? "collapsed" : ""} ${navOpen ? "nav-open" : ""}`}>
+    <div className={`app ${collapsed ? "collapsed" : ""} ${navOpen ? "nav-open" : ""}`} data-company-theme={theme}>
       <header className="topband">
         <div className="topband-row">
           <button type="button" className="icon-btn sl-burger" aria-label="Menu" onClick={() => setNavOpen((value) => !value)}><PanelLeft size={18} /></button>
@@ -245,27 +287,13 @@ export function Shell({ user, scope, version, children }: { user: SessionUser; s
           />
           {user.caps.book && <Link className="btn" href="/complaints/book">+ Book Complaint</Link>}
           <span className="ist-badge">{today ? `${today} IST` : "IST"}</span>
-          <div className="switcher" aria-label="Company">
-            {user.companies.map((company) => (
-              <button key={company.id} className={scope === company.id ? "active" : ""} onClick={() => choose(company.id)}>
-                <i style={{ background: company.accent }} />{company.shortName.replace("Oswal ", "")}
-              </button>
-            ))}
-            {user.caps.allCompanies && <button className={scope === "all" ? "active" : ""} onClick={() => choose("all")}>All</button>}
-          </div>
+          <CompanySwitcher />
           {(user.role === "ADMIN" || user.role === "STATE_HEAD") && <AlertBell />}
           <details className="user-menu sl-user">
             <summary className="profile-chip" aria-label="Account">{user.name}</summary>
             <div className="user-pop">
               <div style={{ padding: 8 }}>{user.name}<div className="muted">{ROLE_LABEL[user.role]}</div>{user.email}</div>
-              <div className="switcher" aria-label="Company">
-                {user.companies.map((company) => (
-                  <button key={company.id} className={scope === company.id ? "active" : ""} onClick={() => choose(company.id)}>
-                    <i style={{ background: company.accent }} />{company.shortName.replace("Oswal ", "")}
-                  </button>
-                ))}
-                {user.caps.allCompanies && <button className={scope === "all" ? "active" : ""} onClick={() => choose("all")}>All</button>}
-              </div>
+              <CompanySwitcher compact />
               <button type="button" onClick={() => setOpen(true)}>Search</button>
               {(user.role === "ADMIN" || user.role === "STATE_HEAD") && <span className="sl-menu-alert"><AlertBell /></span>}
               <ThemeToggle />

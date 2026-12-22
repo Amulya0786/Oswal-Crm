@@ -161,7 +161,7 @@ input.pin-bad, .book-card input.pin-bad { border-color: #b91c1c; box-shadow: 0 0
   .complaint-grid .col-mobile, .complaint-grid .col-place { display: none; }
 }
 .table-wrap { overflow-x: auto; }
-.topband-row > .switcher, .topband-row > .icon-btn:not(.sl-burger) { display: inline-flex; }
+.topband-row > .switcher, .topband-row > .company-switcher, .topband-row > .company-pill, .topband-row > .icon-btn:not(.sl-burger) { display: inline-flex; }
 .sl-counters, .sl-welcome, .search-btn, .live-dot { display: none; }
 
 .panel, .book-card, .filter-panel, .sl-filter-card, .kpi-card, .sl-tile {
@@ -378,9 +378,90 @@ td a, table td a { color: #0f766e; }
 @keyframes booked-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.company-switcher, .company-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 3px;
+}
+.company-switcher button, .company-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: transparent;
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.company-pill { padding: 7px 12px; }
+.company-switcher button.active.all { background: #0f172a; color: #fff; }
+.company-switcher button.active.pumps, .company-pill.pumps { background: #02502f; color: #fff; }
+.company-switcher button.active.solar, .company-pill.solar { background: #b45309; color: #fff; }
+.company-switcher.compact { width: 100%; flex-wrap: wrap; }
+.company-scope-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+}
+.company-scope-reset {
+  border: 0;
+  background: transparent;
+  color: #02502f;
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 0;
+}
+.app[data-company-theme="pumps"] { --brand: #02502f; --brand-2: #047857; }
+.app[data-company-theme="solar"] { --brand: #b45309; --brand-2: #d97706; }
+.app[data-company-theme="all"] { --brand: #02502f; --brand-2: #0f172a; }
+.app[data-company-theme] .topband { border-top: 3px solid var(--brand); }
+.app[data-company-theme="solar"] .topband { background: #fffbeb; border-bottom-color: #fde68a; }
+.app[data-company-theme="pumps"] .topband { background: #fff; }
+.app[data-company-theme="all"] .topband { background: #fff; border-top-color: #0f172a; }
+.app[data-company-theme="pumps"] .side-link.active,
+.app[data-company-theme="pumps"] .side-link.active:hover,
+.app[data-company-theme="pumps"] .side-sub.active { background: #02502f; color: #fff; }
+.app[data-company-theme="solar"] .side-link.active,
+.app[data-company-theme="solar"] .side-link.active:hover,
+.app[data-company-theme="solar"] .side-sub.active { background: #b45309; color: #fff; }
+.app[data-company-theme="all"] .side-link.active,
+.app[data-company-theme="all"] .side-link.active:hover,
+.app[data-company-theme="all"] .side-sub.active { background: #02502f; color: #fff; }
+.app[data-company-theme="solar"] .side-link:hover,
+.app[data-company-theme="solar"] .side-sub:hover { background: rgba(217, 119, 6, 0.18); color: #fff; }
+.app[data-company-theme="pumps"] .btn,
+.app[data-company-theme="pumps"] .topband .counter-btn,
+.app[data-company-theme="all"] .btn,
+.app[data-company-theme="all"] .topband .counter-btn { background: #02502f; color: #fff; }
+.app[data-company-theme="solar"] .btn,
+.app[data-company-theme="solar"] .topband .counter-btn { background: #b45309; color: #fff; }
+.app[data-company-theme="solar"] .btn.line,
+.app[data-company-theme="solar"] .btn.export-btn { background: #fff; color: #0f172a; }
+.app[data-company-theme="solar"] .global-search:focus { outline-color: #fcd34d; border-color: #b45309; }
+.app[data-company-theme="solar"] .company-scope-banner { background: #fffbeb; border-color: #fde68a; }
+.app[data-company-theme="solar"] .company-scope-reset { color: #92400e; }
+.app[data-company-theme="pumps"] .book-card-head span,
+.app[data-company-theme="all"] .book-card-head span { background: #02502f; }
+.app[data-company-theme="solar"] .book-card-head span { background: #b45309; }
+
 @media (max-width: 1100px) {
   .desk-toolbar, .kpi-pills, .desk-tabs { flex-wrap: wrap; }
   .ticket-split { grid-template-columns: 1fr; }
+  .topband-row > .company-switcher, .topband-row > .company-pill { order: 3; width: 100%; overflow-x: auto; }
 }
 @media (max-width: 768px) {
   .kpi-grid, .summary-strip, .exec-row, .detail-split, .filter-bar, .book-pro .book-grid, .filter-grid { grid-template-columns: 1fr; }

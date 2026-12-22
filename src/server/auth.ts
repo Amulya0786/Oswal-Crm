@@ -7,6 +7,7 @@ import { prisma } from "./db";
 import type { Capabilities, CompanyBrief, Role, SessionUser } from "@/lib/types";
 import { ROLES } from "@/lib/types";
 import { HttpError } from "./http";
+import { resolveCompanyScope } from "@/lib/company-scope";
 
 const ROLE_SET = new Set<string>(ROLES);
 
@@ -106,11 +107,7 @@ export const getScope = cache(async () => {
   const user = await getCurrentUser();
   if (!user) return { user: null, scope: "all" };
   const cookie = (await cookies()).get("oswal_company")?.value;
-  if (cookie === "all" && user.caps.allCompanies) return { user, scope: "all" };
-  if (cookie && user.companyIds.includes(cookie)) return { user, scope: cookie };
-  // Call centre defaults to every company they belong to. A chosen company is the restriction.
-  if (user.caps.allCompanies) return { user, scope: "all" };
-  return { user, scope: user.companyIds[0] ?? "all" };
+  return { user, scope: resolveCompanyScope(user, cookie) };
 });
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;

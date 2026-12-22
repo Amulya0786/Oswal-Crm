@@ -4,6 +4,7 @@ import { cookieFlags } from "@/lib/cookies";
 import { prisma } from "@/server/db";
 import { json } from "@/server/http";
 import { openSession, recordLogin, userForTotpSetup } from "@/server/auth";
+import { defaultCompanyScope } from "@/lib/company-scope";
 import { newTotpSecret, totpMatches, totpUri } from "@/server/totp";
 
 const LIMIT = 8;
@@ -39,8 +40,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({ ok: true });
     response.cookies.set("oswal_totp_setup", "", cookieFlags(true, 0));
     response.cookies.set("oswal_session", session.token, cookieFlags(true, 60 * 60 * 24 * 7));
-    if (session.user.caps.allCompanies) response.cookies.set("oswal_company", "all", cookieFlags(false, 60 * 60 * 24 * 30));
-    else if (session.user.companyIds[0]) response.cookies.set("oswal_company", session.user.companyIds[0], cookieFlags(false, 60 * 60 * 24 * 30));
+    response.cookies.set("oswal_company", defaultCompanyScope(session.user), cookieFlags(false, 60 * 60 * 24 * 30));
     return response;
   }
   const secret = user.totpSecret ?? newTotpSecret();

@@ -9,6 +9,8 @@ import { AutoBalance } from "@/components/auto-balance";
 import { loadDeskOverview } from "@/server/desk-overview";
 import { ensureOfficialStates } from "@/server/pincode";
 import { ImportBanner } from "@/components/import-banner";
+import { CompanyScopeBanner } from "@/components/company-scope-banner";
+import { companyScopeLabel } from "@/lib/company-scope";
 
 export const metadata = { title: "Complaints" };
 
@@ -40,6 +42,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
   return (
     <div className="complaints-desk">
       <ImportBanner />
+      <CompanyScopeBanner label={companyScopeLabel(scope, user.companies)} canReset={scope !== "all" && user.companyIds.length > 1} />
       <div className="desk-bar desk-bar-1">
         <div className="desk-title-row">
           <h1>Complaints</h1>

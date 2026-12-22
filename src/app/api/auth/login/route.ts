@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookieFlags } from "@/lib/cookies";
 import { issueTotpSetup, login } from "@/server/auth";
+import { defaultCompanyScope } from "@/lib/company-scope";
 import { clientIp, fail } from "@/server/http";
 
 export async function POST(req: Request) {
@@ -23,8 +24,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({ ok: true, name: result.user.name, role: result.user.role, mustChangePassword: result.user.mustChangePassword });
     const remember = body.remember === true;
     response.cookies.set("oswal_session", result.token, remember ? cookieFlags(true, 60 * 60 * 24 * 30) : cookieFlags(true));
-    if (result.user.caps.allCompanies) response.cookies.set("oswal_company", "all", cookieFlags(false, 60 * 60 * 24 * 30));
-    else if (result.user.companyIds[0]) response.cookies.set("oswal_company", result.user.companyIds[0], cookieFlags(false, 60 * 60 * 24 * 30));
+    response.cookies.set("oswal_company", defaultCompanyScope(result.user), cookieFlags(false, 60 * 60 * 24 * 30));
     return response;
   } catch (error) {
     return fail(error);

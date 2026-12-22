@@ -4,6 +4,8 @@ import { homeSnapshot } from "@/server/home";
 import { loadDeskOverview } from "@/server/desk-overview";
 import { formatNumber } from "@/lib/time";
 import { ImportBanner } from "@/components/import-banner";
+import { CompanyScopeBanner } from "@/components/company-scope-banner";
+import { companyScopeLabel } from "@/lib/company-scope";
 import { portalLabel } from "@/lib/portal";
 
 export const metadata = { title: "Dashboard" };
@@ -29,6 +31,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <div>
       <ImportBanner />
+      <CompanyScopeBanner label={companyScopeLabel(scope, user.companies)} canReset={scope !== "all" && user.companyIds.length > 1} />
       {denied && <div className="banner">That page is not part of your desk.</div>}
       {(overview.penaltyRisk > 0 || overview.videoPending > 0) && (
         <div className="penalty-banner">
