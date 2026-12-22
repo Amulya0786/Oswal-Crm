@@ -18,13 +18,17 @@ export type CounterRow = {
   totalPending: number;
 };
 
-async function loadCounters(user: SessionUser, scope: string, kind: "state" | "brand") {
+async function loadCounters(user: SessionUser, scope: string, kind: "state" | "brand" | "district") {
   const now = new Date();
   const today = kolkataTodayStart(now);
   const tomorrow = midnightShift(now, 1);
   const where = deskScopeSql(user, scope, "c");
-  const label = kind === "state" ? Prisma.sql`COALESCE(NULLIF(c."stateName", ''), 'Unknown')` : Prisma.sql`COALESCE(NULLIF(c."brandName", ''), 'No brand')`;
-  const id = kind === "state" ? Prisma.sql`COALESCE(c."stateId", '')` : Prisma.sql`COALESCE(c."brandId", '')`;
+  const label = kind === "state"
+    ? Prisma.sql`COALESCE(NULLIF(c."stateName", ''), 'Unknown')`
+    : kind === "district"
+      ? Prisma.sql`COALESCE(NULLIF(c."districtName", ''), 'Unknown') || ', ' || COALESCE(NULLIF(c."stateName", ''), 'Unknown')`
+      : Prisma.sql`COALESCE(NULLIF(c."brandName", ''), 'No brand') || ' (' || COALESCE(co."shortName", 'Oswal') || ')'`;
+  const id = kind === "state" ? Prisma.sql`COALESCE(c."stateId", '')` : kind === "district" ? Prisma.sql`COALESCE(c."districtId", '')` : Prisma.sql`COALESCE(c."brandId", '')`;
   const start7 = midnightShift(now, -7);
   const start15 = midnightShift(now, -15);
   const start30 = midnightShift(now, -30);
@@ -39,6 +43,7 @@ async function loadCounters(user: SessionUser, scope: string, kind: "state" | "b
       COUNT(*) FILTER (WHERE c.status = 'HAPPY_CALLING' AND c."happyAt" >= ${today} AND c."happyAt" < ${tomorrow})::int AS "happyToday",
       COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING'))::int AS "totalPending"
     FROM "Complaint" c
+    LEFT JOIN "Company" co ON co.id = c."companyId"
     WHERE ${where}
     GROUP BY 1, 2
     ORDER BY "totalPending" DESC
@@ -46,7 +51,7 @@ async function loadCounters(user: SessionUser, scope: string, kind: "state" | "b
   `;
 }
 
-export function ticketCounters(user: SessionUser, scope: string, kind: "state" | "brand") {
+export function ticketCounters(user: SessionUser, scope: string, kind: "state" | "brand" | "district") {
   const key = JSON.stringify({ id: user.id, role: user.role, scope, kind, companies: user.companyIds, states: user.stateIds });
   return remember("counters", key, 60_000, () => loadCounters(user, scope, kind));
 }

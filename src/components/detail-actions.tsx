@@ -22,6 +22,7 @@ export function DetailActions({ complaint, engineers, place, problems, solutions
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [panel, setPanel] = useState<string>("");
 
   async function send(body: object) {
@@ -31,13 +32,19 @@ export function DetailActions({ complaint, engineers, place, problems, solutions
       const message = payload.error ?? "Could not update";
       setError(message);
     }
-    else { setError(""); setPanel(""); router.refresh(); }
+    else {
+      setError("");
+      setSuccess(body && typeof body === "object" && "action" in body && (body.action === "assign" || body.action === "unassign") ? (body.action === "unassign" ? "Ticket returned to Unassigned." : "Technician assigned.") : "");
+      setPanel("");
+      router.refresh();
+    }
   }
 
   return (
     <div className="stack detail-actions">
       <div className="action-bar">
         {can.assign && <button type="button" className="btn line" onClick={() => setPanel("assign")}>{complaint.status === "OPEN" ? "Assign" : "Assign / Reassign"}</button>}
+        {can.assign && complaint.status !== "OPEN" && <button type="button" className="btn line" onClick={() => { if (window.confirm("Return this ticket to Unassigned?")) void send({ action: "unassign" }); }}>Unassign</button>}
         <details className="update-status">
           <summary className="btn line">Update Status</summary>
           <div className="row-more-menu">
@@ -54,6 +61,7 @@ export function DetailActions({ complaint, engineers, place, problems, solutions
       </div>
       {portalTicket && !hideAttach && <p className="muted">This is a portal ticket. Closing from the desk sends it for manager approval. The technician must close it with a photo, GPS within 100 m, and the farmer OTP.</p>}
       {error && <div className="banner bad">{error}</div>}
+      {success && <div className="banner">{success}</div>}
       {panel === "assign" && (
         <form className="filters" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); const engineerId = String(data.get("engineerId") ?? ""); if (!engineerId) { setError("Choose a technician"); return; } send({ action: "assign", engineerId }); }}>
           <TechnicianPicker engineers={engineers} complaint={place ?? {}} />

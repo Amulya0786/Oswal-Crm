@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getScope } from "@/server/auth";
 import { getComplaint } from "@/server/complaints";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 
 export const metadata = { title: "Job card" };
 
@@ -14,7 +15,7 @@ export default async function JobCardPage({ params }: { params: Promise<{ id: st
     <article className="job-card">
       <h1>Job card {complaint.ticketNo}</h1>
       <p>{complaint.customerName} · {complaint.phone}</p>
-      <p>{complaint.address} · {complaint.districtName}, {complaint.stateName} · {complaint.pincode}</p>
+      <p>{complaint.address} · {canonicalDistrictName(complaint.stateName, complaint.districtName) || complaint.districtName}, {complaint.stateName} · {complaint.pincode}</p>
       <p>{complaint.productDetails} · {complaint.serialNo || "Serial pending"} · {complaint.callType}</p>
       <p>{complaint.natureText}</p>
       <p>Technician: {complaint.assignedName || "Unassigned"}</p>

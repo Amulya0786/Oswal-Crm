@@ -8,6 +8,8 @@ const STATE_ALIASES: Record<string, string> = {
 
 const DISTRICT_ALIASES: Record<string, Record<string, string>> = {
   maharashtra: {
+    "agar malwa": "Agar Malwa",
+    agarmalwa: "Agar Malwa",
     ahmadnagar: "Ahilyanagar",
     ahmednagar: "Ahilyanagar",
     ahilyanagar: "Ahilyanagar",
@@ -27,13 +29,17 @@ const DISTRICT_ALIASES: Record<string, Record<string, string>> = {
     gulbarga: "Kalaburagi",
     kalaburagi: "Kalaburagi",
   },
+  "madhya pradesh": {
+    "agar malwa": "Agar Malwa",
+    agarmalwa: "Agar Malwa",
+  },
   odisha: {
     orissa: "Odisha",
   },
 };
 
 function key(value: string | null | undefined) {
-  return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  return String(value ?? "").trim().toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
 }
 
 export function canonicalStateName(state: string | null | undefined) {

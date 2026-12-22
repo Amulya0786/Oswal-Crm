@@ -24,7 +24,7 @@ function alertScope(user: SessionUser, kind = "", stateId = ""): Prisma.DeskAler
   if (kind) where.kind = kind;
   if (user.role === "STATE_HEAD") {
     const allowed = user.stateIds.length ? user.stateIds : ["none"];
-    where.OR = stateId ? [{ stateId }] : [{ stateId: { in: allowed } }, { stateId: null }];
+    where.stateId = stateId ? stateId : { in: allowed };
   } else if (stateId) {
     where.stateId = stateId;
   }
@@ -100,10 +100,8 @@ export async function release3(method: string, head: string, id: string | undefi
     if (!stateAllowed(user, stateId)) return json({ error: "This state is outside your desk" }, 403);
     const visible = alertScope(user);
     const filtered = alertScope(user, kind, stateId);
-    const [rows, unread, matched, kinds, states] = await Promise.all([
-      prisma.deskAlert.findMany({ where: filtered, orderBy: { createdAt: "desc" }, take: 40 }),
-      prisma.deskAlert.count({ where: visible }),
-      prisma.deskAlert.count({ where: filtered }),
+    const [alertRows, kinds, states] = await Promise.all([
+      prisma.deskAlert.findMany({ where: filtered, orderBy: { createdAt: "desc" }, take: 200 }),
       prisma.deskAlert.groupBy({ by: ["kind"], where: visible, _count: true }),
       prisma.state.findMany({
         where: user.role === "STATE_HEAD" ? { id: { in: user.stateIds.length ? user.stateIds : ["none"] } } : {},
@@ -111,10 +109,23 @@ export async function release3(method: string, head: string, id: string | undefi
         select: { id: true, name: true },
       }),
     ]);
+    const complaintIds = [...new Set(alertRows.map((row) => row.complaintId).filter((id): id is string => Boolean(id)))];
+    const active = complaintIds.length
+      ? await prisma.complaint.findMany({ where: { id: { in: complaintIds }, status: { in: ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING", "PENDING_CLOSURE"] } }, select: { id: true } })
+      : [];
+    const activeIds = new Set(active.map((row) => row.id));
+    const live = alertRows.filter((row) => !row.complaintId || activeIds.has(row.complaintId));
+    const visibleRows = await prisma.deskAlert.findMany({ where: visible, select: { complaintId: true } });
+    const visibleIds = [...new Set(visibleRows.map((row) => row.complaintId).filter((id): id is string => Boolean(id)))];
+    const visibleActive = visibleIds.length
+      ? await prisma.complaint.findMany({ where: { id: { in: visibleIds }, status: { in: ["OPEN", "ASSIGNED", "REASSIGNED", "PENDING", "PENDING_CLOSURE"] } }, select: { id: true } })
+      : [];
+    const visibleActiveIds = new Set(visibleActive.map((row) => row.id));
+    const unread = visibleRows.filter((row) => !row.complaintId || visibleActiveIds.has(row.complaintId)).length;
     return json({
       unread,
-      matched,
-      rows,
+      matched: live.length,
+      rows: live.slice(0, 40),
       kinds: kinds.map((row) => ({ kind: row.kind, count: row._count })),
       states,
     });
@@ -163,7 +174,8 @@ export async function release3(method: string, head: string, id: string | undefi
       }),
       prisma.complaint.count({ where }),
     ]);
-    return json({ rows, page, pageSize, total });
+    const { canonicalDistrictName } = await import("@/lib/india-post-places");
+    return json({ rows: rows.map((row) => ({ ...row, districtName: canonicalDistrictName(row.stateName, row.districtName) || row.districtName })), page, pageSize, total });
   }
   if (head === "assign" && method === "POST") {
     if (!user.caps.assign) return json({ error: "You cannot assign" }, 403);

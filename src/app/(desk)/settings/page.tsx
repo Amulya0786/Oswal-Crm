@@ -4,6 +4,14 @@ import { useEffect, useState } from "react";
 import { ProofRules } from "@/components/proof-rules";
 import { WhatsAppTemplates } from "@/components/whatsapp-templates";
 
+function describeRule(definition: unknown) {
+  const rule = definition && typeof definition === "object" ? definition as { all?: { field?: string; op?: string; value?: unknown }[]; actions?: { type?: string; value?: unknown }[] } : null;
+  if (!rule) return "Escalation rule";
+  const when = (rule.all ?? []).map((item) => `${item.field ?? "field"} ${item.op ?? ""} ${item.value ?? ""}`.trim()).join(" and ");
+  const then = (rule.actions ?? []).map((item) => item.type === "setPriority" ? `set priority ${item.value}` : item.type).join(", ");
+  return `${when || "Always"} → ${then || "notify"}`;
+}
+
 export default function SettingsPage() {
   const [data, setData] = useState<any>(null);
   const [message, setMessage] = useState("");
@@ -51,7 +59,7 @@ export default function SettingsPage() {
       </section>
       <section className="panel" style={{ marginTop: 12 }}>
         <h2>Rules</h2>
-        {(data.rules ?? []).map((rule: any) => <p key={rule.id}>{rule.name} <button className="btn line" onClick={() => post({ kind: "rule-delete", id: rule.id })}>Remove</button><br /><span className="muted">{rule.definition}</span></p>)}
+        {(data.rules ?? []).map((rule: any) => <p key={rule.id}>{rule.name} <button className="btn line" onClick={() => post({ kind: "rule-delete", id: rule.id })}>Remove</button><br /><span className="muted">{describeRule(rule.definition)}</span></p>)}
         <form className="stack" onSubmit={(event) => {
           event.preventDefault();
           const dataForm = new FormData(event.currentTarget);

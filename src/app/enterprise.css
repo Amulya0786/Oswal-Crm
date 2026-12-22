@@ -402,7 +402,10 @@ td a, table td a { color: #0f766e; }
 .clear-filters { color: #02502f; font-weight: 700; font-size: 13px; }
 .filters-views { position: relative; }
 .filters-views summary { list-style: none; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; white-space: nowrap; }
-.filters-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 8; width: min(420px, 86vw); display: grid; gap: 8px; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+.filters-views { position: relative; }
+.filters-pop { position: absolute; left: 0; right: auto; top: calc(100% + 6px); z-index: 20; width: min(420px, calc(100vw - 280px)); max-width: calc(100vw - 32px); display: grid; gap: 8px; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+.complaint-grid .mono, .complaint-grid a.mono { white-space: nowrap; }
+.desk-pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .filters-pop label, .save-view { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
 .filters-pop-links, .saved-views, .save-view, .note-tags, .row-pills, .ticket-sticky-id, .ticket-sticky-actions, .live-summary-foot, .customer-360-row, .blocker-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .split-toggle, .btn-pill, .btn-icon {
@@ -453,7 +456,7 @@ td a, table td a { color: #0f766e; }
 .live-mini.pending { border-left: 3px solid #f59e0b; padding-left: 8px; }
 .live-mini.ready { border-left: 3px solid #10b981; padding-left: 8px; }
 .happy-answers { margin: 8px 0; padding-left: 18px; }
-.auto-balance-bar, .bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.auto-balance-bar, .bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; max-width: 100%; }
 .split-review-wrap.open { margin-top: 8px; }
 .last-booked-pill { display: inline-flex; align-items: center; width: fit-content; padding: 6px 12px; border-radius: 999px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; font-weight: 700; text-decoration: none; }
 .booked-modal { z-index: 40; background: rgba(15, 23, 42, 0.55); animation: booked-fade 180ms ease-out; }

@@ -81,7 +81,7 @@ async function computeHome(user: SessionUser, scope: string, stateName?: string 
         ))::int AS closed,
         COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING'))::int AS pending,
         COUNT(*) FILTER (WHERE c.status = 'OPEN')::int AS open,
-        COUNT(*) FILTER (WHERE c.status = 'ASSIGNED')::int AS assigned,
+        COUNT(*) FILTER (WHERE c.status IN ('ASSIGNED','REASSIGNED'))::int AS assigned,
         COUNT(*) FILTER (WHERE c.status = 'PENDING')::int AS held,
         COUNT(*) FILTER (WHERE c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING') AND c."slaDueAt" IS NOT NULL AND c."slaDueAt" <= ${now})::int AS overdue,
         COUNT(*) FILTER (WHERE c."repeatFlag" = true AND c.status IN ('OPEN','ASSIGNED','REASSIGNED','PENDING'))::int AS repeats,

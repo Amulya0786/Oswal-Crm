@@ -38,14 +38,13 @@ const REPORT_LINKS = [
   ["/reports/nature", "Nature of Complaint Wise Call Details"],
   ["/reports/problem", "Actual Problem of Complaint Wise Call Details"],
   ["/reports/product", "Product Wise Call Details"],
-  ["/reports/customer-product", "Customer Product Summary"],
-  ["/reports/past-service", "Equipment Past Service"],
   ["/reports/ageing", "Daily ageing"],
   ["/reports/portal-penalty", "Portal Penalty & SLA Monitor"],
   ["/reports/portal-reconciliation", "Portal Reconciliation"],
   ["/reports/daily", "Daily summary"],
   ["/counters/state", "State Ticket Count"],
   ["/counters/brand", "Brand Ticket Count"],
+  ["/counters/district", "District Ticket Count"],
 ] as const;
 
 const GROUPS = [
@@ -64,7 +63,7 @@ const GROUPS = [
     { href: "/complaints?archived=only", label: "Archived", icon: ClipboardList },
     { href: "/complaints?status=CLOSED_UNVERIFIED", label: "Closed unverified", icon: ClipboardList },
     { href: "/complaints?status=PENDING_CLOSURE", label: "Pending closure approval", icon: ClipboardList },
-    { href: "/assign", label: "To assign", icon: ClipboardList },
+    { href: "/assign", label: "Assignment Desk", icon: ClipboardList },
     { href: "/customers", label: "Customers", icon: Users },
     { href: "/expenses", label: "Expenses", icon: ClipboardList },
     { href: "/leave", label: "Leave", icon: Clock },

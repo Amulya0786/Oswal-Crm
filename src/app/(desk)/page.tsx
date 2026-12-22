@@ -110,6 +110,27 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
           {!places.length && <p>No pending complaints by state.</p>}
         </section>
+        {user.role === "ADMIN" && (
+          <section className="panel">
+            <div className="page-head"><h2>State Head Performance</h2></div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>State</th><th>Pending</th><th>Unassigned</th><th>Assigned</th><th>Overdue</th></tr></thead>
+                <tbody>
+                  {places.map((row) => (
+                    <tr key={`perf-${row.label}`}>
+                      <td><Link href={`/complaints?statusGroup=active&state=${encodeURIComponent(row.label)}`}>{row.label}</Link></td>
+                      <td className="num">{formatNumber(row.open)}</td>
+                      <td className="num">{formatNumber(row.unassigned ?? 0)}</td>
+                      <td className="num">{formatNumber(row.assigned ?? 0)}</td>
+                      <td className="num">{formatNumber(row.overdue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
         <section className="panel">
           <div className="page-head">
             <h2>Penalty Risk Queue</h2>

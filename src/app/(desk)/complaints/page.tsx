@@ -92,7 +92,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
           advanced={sp.advanced === "1"}
         />
       </ComplaintsDesk>
-      <ComplaintFeed key={search} initial={data.rows} nextCursor={data.nextCursor} search={search} engineers={engineers} problems={problems} solutions={solutions} can={user.caps} whatsapp={user.role !== "CALL_CENTRE"} />
+      <ComplaintFeed key={search} initial={data.rows} nextCursor={data.nextCursor} search={search} engineers={engineers} problems={problems} solutions={solutions} can={user.caps} whatsapp={user.role !== "CALL_CENTRE"} total={data.total} page={data.page} pageSize={data.pageSize} />
     </div>
   );
 }

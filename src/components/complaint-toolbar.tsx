@@ -32,7 +32,7 @@ export function ComplaintToolbar({
   advanced: boolean;
 }) {
   const chips = complaintFilterChips(filters, { states, districts, engineers, categories, products, issues });
-  const extraOpen = advanced || Boolean(filters.hold || filters.callType || filters.categoryId || filters.productId || filters.natureId || filters.source || filters.engineerId || filters.districtId || filters.priority || filters.nameReview || filters.archived || filters.status || filters.from || filters.to || filters.serialPending || filters.audit);
+  const extraOpen = advanced || Boolean(filters.hold || filters.callType || filters.categoryId || filters.productId || filters.natureId || filters.source || filters.engineerId || filters.districtId || filters.priority || filters.nameReview || filters.archived || filters.from || filters.to || filters.serialPending || filters.audit);
   return (
     <div className="desk-toolbar-block">
       <form className="desk-toolbar" action="/complaints" id="complaint-filters">

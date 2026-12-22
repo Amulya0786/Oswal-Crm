@@ -248,7 +248,8 @@ function listCountKey(user: SessionUser, scope: string, filters: ComplaintFilter
 export async function listComplaints(user: SessionUser, scope: string, filters: ComplaintFilters, now = new Date()) {
   const ctx = await loadRiskContext(now);
   const where = Prisma.sql`${scopeSql(user, scope)} AND ${filterSql(filters, ctx)}`;
-  const pageSize = 50;
+  const pageSize = Math.min(Math.max(filters.pageSize ?? 50, 1), 5000);
+  const page = Math.max(1, filters.page ?? 1);
   const cursor = parseCursor(filters.cursor);
   const cursorSql = cursor
     ? Prisma.sql`AND ("bookDate" < ${cursor.at} OR ("bookDate" = ${cursor.at} AND "id" < ${cursor.id}))`
@@ -265,7 +266,7 @@ export async function listComplaints(user: SessionUser, scope: string, filters: 
       FROM "Complaint"
       WHERE ${where} ${cursorSql}
       ORDER BY ${filters.sort === "oldest" || filters.sort === "penalty" ? Prisma.sql`"bookDate" ASC` : filters.sort === "stale" ? Prisma.sql`"updatedAt" ASC` : Prisma.sql`"bookDate" DESC`}, "id" DESC
-      LIMIT ${pageSize}
+      LIMIT ${pageSize} OFFSET ${cursor ? 0 : (page - 1) * pageSize}
     `,
     prisma.company.findMany({ select: { id: true, shortName: true } }),
   ]);
@@ -275,7 +276,7 @@ export async function listComplaints(user: SessionUser, scope: string, filters: 
   return {
     rows: rows.map((row) => ({ ...present(row, user, ctx, names), auditFlag: flagged.has(row.id) })),
     total,
-    page: 1,
+    page,
     pageSize,
     capped: false,
     nextCursor: rows.length === pageSize && last ? `${new Date(last.bookDate).toISOString()}|${last.id}` : null,

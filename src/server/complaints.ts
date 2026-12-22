@@ -480,7 +480,7 @@ export async function createComplaint(user: SessionUser | null, inputRaw: unknow
 }
 
 const actionSchema = z.object({
-  action: z.enum(["assign", "hold", "close", "happy", "cancel", "reopen", "schedule", "priority", "note", "payment", "video", "portal", "approveClosure", "rejectClosure"]),
+  action: z.enum(["assign", "unassign", "hold", "close", "happy", "cancel", "reopen", "schedule", "priority", "note", "payment", "video", "portal", "approveClosure", "rejectClosure"]),
   engineerId: z.string().optional().nullable(),
   holdReason: z.string().max(240).optional().nullable(),
   problemId: z.string().optional().nullable(),
@@ -602,8 +602,9 @@ function buildTimeline(row: {
   if (row.assignedAt && !has("ASSIGNED") && !has("REASSIGNED")) {
     items.push({ at: row.assignedAt.toISOString(), type: "ASSIGNED", message: `Assigned to ${row.assignedName ?? "a technician"}`, actorName: null });
   }
-  if (row.status === "PENDING" && row.holdReason) {
-    items.push({ at: (row.assignedAt ?? row.bookDate).toISOString(), type: "HOLD", message: `On hold: ${row.holdReason}`, actorName: null });
+  if (row.status === "PENDING" && row.holdReason && !has("HOLD") && !row.events.some((event) => event.type === "PENDING" || event.message.startsWith("On hold"))) {
+    const holdAt = row.assignedAt ? new Date(row.assignedAt.getTime() + 1000) : row.bookDate;
+    items.push({ at: holdAt.toISOString(), type: "HOLD", message: `On hold: ${row.holdReason}`, actorName: null });
   }
   if (row.closedAt && !has("CLOSED")) {
     items.push({
@@ -677,6 +678,15 @@ export async function updateComplaint(user: SessionUser, scope: string, id: stri
     type = reassigned ? "REASSIGNED" : "ASSIGNED";
     message = `${reassigned ? "Re-assigned" : "Assigned"} to ${engineer.name}`;
     notifyEvent = "ASSIGNMENT";
+  } else if (input.action === "unassign") {
+    if (!user.caps.assign) throw new HttpError(403, "You cannot assign");
+    data.engineerId = null;
+    data.assignedName = null;
+    data.assignedAt = null;
+    data.status = "OPEN";
+    data.finalStatus = labelOf(STATUSES, "OPEN");
+    type = "UNASSIGNED";
+    message = `Unassigned by ${user.name}`;
   } else if (input.action === "hold") {
     if (!user.caps.hold) throw new HttpError(403, "You cannot hold a complaint");
     if (!active.has(current.status)) throw new HttpError(400, "Only a live complaint can be held");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ListRow } from "@/server/query";
 import { labelOf, CALL_TYPES, STATUSES, statusClass } from "@/lib/labels";
 import { portalLabel } from "@/lib/portal";
@@ -115,10 +115,10 @@ export function ComplaintTable({
             <TechnicianPicker
               engineers={bulkEngineers}
               complaint={{ stateId: selectedStates.length === 1 ? selectedStates[0] : null, stateIds: selectedStates.filter((id): id is string => Boolean(id)) }}
-              onPick={(engineerId) => bulk({ action: "assign", engineerId })}
+              onPick={(engineerId) => { if (window.confirm("Assign the selected complaints to this technician?")) void bulk({ action: "assign", engineerId }); }}
             />
           )}
-          {can.hold && <button className="btn line" onClick={() => bulk({ action: "hold", reason: "Waiting Spares" })}>Bulk Update Status</button>}
+          {can.hold && <button className="btn line" onClick={() => { const reason = window.prompt("Hold reason"); if (reason?.trim()) void bulk({ action: "hold", reason: reason.trim() }); }}>Put selected on hold…</button>}
           {whatsapp && <button className="btn line" onClick={async () => {
             const response = await fetch("/api/desk/chase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked }) });
             const body = await response.json();
@@ -158,9 +158,9 @@ export function ComplaintTable({
                           checked={row.ids.every((id) => picked.includes(id))}
                           onChange={(event) => setPicked(event.target.checked ? [...new Set([...picked, ...row.ids])] : picked.filter((id) => !row.ids.includes(id)))}
                         />
-                        Select all in District
+                        Select all in {row.district}
                       </label>
-                      <b>{row.district}</b> · {row.count} open
+                      <span>{row.count} open</span>
                     </td>
                   </tr>
                 );
@@ -185,7 +185,7 @@ export function ComplaintTable({
                         <TechnicianPicker
                           engineers={engineers}
                           complaint={{ stateId: row.stateId, districtId: row.districtId, districtName: row.districtName, stateName: row.stateName }}
-                          onPick={(engineerId) => { void act(row.id, { action: "assign", engineerId }); setAssignFor(""); }}
+                          onPick={(engineerId) => { if (window.confirm(`Assign ${row.ticketNo} to this technician?`)) void act(row.id, { action: "assign", engineerId }); setAssignFor(""); }}
                         />
                       ) : <button type="button" className="btn-pill" onClick={() => setAssignFor(row.id)}>Assign</button>
                     )}
@@ -195,7 +195,7 @@ export function ComplaintTable({
                       <summary aria-label={`More actions for ${row.ticketNo}`}>⋯</summary>
                       <div className="row-more-menu">
                         <a href={`/complaints/${row.ticketNo}`}>Open Detail</a>
-                        {can.hold && <button type="button" onClick={() => act(row.id, { action: "hold", holdReason: "Customer not available" })}>Update Status</button>}
+                        {can.hold && <button type="button" onClick={() => { const reason = window.prompt("Hold reason"); if (reason?.trim()) void act(row.id, { action: "hold", holdReason: reason.trim() }); }}>Put on Hold…</button>}
                         {whatsapp && <button type="button" onClick={async () => {
                           const response = await fetch("/api/desk/chase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [row.id] }) });
                           const body = await response.json();
@@ -203,7 +203,7 @@ export function ComplaintTable({
                           const link = body.messages?.[0]?.wa;
                           if (link) window.open(link, "_blank");
                         }}>Chase Engineer</button>}
-                        {can.close && <button type="button" onClick={() => act(row.id, { action: "close", problemId: problems[0]?.id, solutionId: solutions[0]?.id })}>Close with first problem</button>}
+                        {can.close && <a href={`/complaints/${row.ticketNo}`}>Close with fault and resolution…</a>}
                         {can.happy && row.status === "CLOSED" && <button type="button" onClick={() => act(row.id, { action: "happy", rating: 5 })}>Happy call 5</button>}
                         {can.cancel && <button type="button" onClick={() => act(row.id, { action: "cancel", cancelReason: "Cancelled from the list" })}>Cancel</button>}
                       </div>
@@ -231,6 +231,9 @@ export function ComplaintFeed({
   solutions,
   can,
   whatsapp = true,
+  total = 0,
+  page = 1,
+  pageSize = 50,
 }: {
   initial: ListRow[];
   nextCursor: string | null;
@@ -240,31 +243,25 @@ export function ComplaintFeed({
   solutions: Named[];
   can: { assign: boolean; hold: boolean; close: boolean; happy: boolean; cancel: boolean };
   whatsapp?: boolean;
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }) {
-  const [rows, setRows] = useState(initial);
-  const [cursor, setCursor] = useState(nextCursor);
-  const lock = useRef(false);
-  useEffect(() => {
-    const node = document.getElementById("complaint-more");
-    if (!node) return;
-    const observer = new IntersectionObserver(async ([entry]) => {
-      if (!entry?.isIntersecting || !cursor || lock.current) return;
-      lock.current = true;
-      const response = await fetch(`/api/desk/complaints?${search}&cursor=${encodeURIComponent(cursor)}`);
-      if (response.ok) {
-        const body = await response.json();
-        setRows((current) => [...current, ...(body.rows ?? [])]);
-        setCursor(body.nextCursor ?? null);
-      }
-      lock.current = false;
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [cursor, search]);
+  const start = total ? (page - 1) * pageSize + 1 : 0;
+  const end = Math.min(total, page * pageSize);
+  const params = new URLSearchParams(search);
+  const href = (next: number) => {
+    params.set("page", String(next));
+    return `/complaints?${params.toString()}`;
+  };
   return (
     <>
-      <ComplaintTable rows={rows} engineers={engineers} problems={problems} solutions={solutions} can={can} whatsapp={whatsapp} />
-      <div id="complaint-more" />
+      <ComplaintTable rows={initial} engineers={engineers} problems={problems} solutions={solutions} can={can} whatsapp={whatsapp} />
+      <div className="desk-pager">
+        <span>Showing {start}–{end} of {total}</span>
+        {page > 1 && <a className="btn line" href={href(page - 1)}>Prev</a>}
+        {end < total && <a className="btn line" href={href(page + 1)}>Next</a>}
+      </div>
     </>
   );
 }

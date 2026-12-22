@@ -22,6 +22,7 @@ import { FollowUpNote } from "@/components/follow-up-note";
 import { HappyVerifyCard } from "@/components/happy-verify-card";
 import { Customer360Modal } from "@/components/customer-360-modal";
 import { BlockerEditor } from "@/components/blocker-editor";
+import { canonicalDistrictName } from "@/lib/india-post-places";
 import { listAssignableEngineers } from "@/server/assignment";
 
 export const metadata = { title: "Complaint" };
@@ -120,8 +121,12 @@ export default async function ComplaintDetail({ params, searchParams }: { params
             <h2>Site Proof &amp; Media Gallery</h2>
             {!complaint.media.length && !complaint.attachments.length && !complaint.msedclVideoUrl && <p className="muted">No geo-stamped photos, running-pump video, signature, or Digital JCR uploaded yet.</p>}
             {complaint.msedclVideoUrl && <p><a href={complaint.msedclVideoUrl}>Running-pump video</a></p>}
-            <p>Digital JCR · Video {missingProof.includes("site video") ? "pending" : "on file"} · JCR {missingProof.includes("signed JCR") ? "pending" : "on file"}</p>
-            <PortalProof complaintId={complaint.id} missing={missingProof} canUpload={user.caps.note || user.caps.close || user.caps.book} ticketNo={complaint.ticketNo} place={[complaint.areaName, complaint.districtName].filter(Boolean).join(", ")} />
+            {isPortalTicket(complaint.portal)
+              ? <p>Digital JCR · Video {missingProof.includes("site video") ? "pending" : "on file"} · JCR {missingProof.includes("signed JCR") ? "pending" : "on file"}</p>
+              : !complaint.media.length && !complaint.attachments.length && !complaint.msedclVideoUrl
+                ? <p>No site proof uploaded yet</p>
+                : <p>Site proof is on file.</p>}
+            {isPortalTicket(complaint.portal) && <PortalProof complaintId={complaint.id} missing={missingProof} canUpload={user.caps.note || user.caps.close || user.caps.book} ticketNo={complaint.ticketNo} place={[complaint.areaName, complaint.districtName].filter(Boolean).join(", ")} />}
             <ImageGrid
               complaintId={complaint.id}
               canUpload={user.caps.note || user.caps.close || user.caps.book}
@@ -153,7 +158,7 @@ export default async function ComplaintDetail({ params, searchParams }: { params
               <div><dt>Customer</dt><dd>{complaint.customerId ? <Link href={`/customers/${complaint.customerId}`}>{complaint.customerName}</Link> : complaint.customerName} <NameReviewChip name={complaint.customerName} /></dd></div>
               <div><dt>Mobile</dt><dd><a href={`tel:${complaint.phone}`}>{complaint.phone}</a></dd></div>
               {complaint.areaName && <div><dt>Village / Post Office</dt><dd>{complaint.areaName}</dd></div>}
-              {complaint.districtName && <div><dt>District</dt><dd>{complaint.districtName}</dd></div>}
+              {complaint.districtName && <div><dt>District</dt><dd>{canonicalDistrictName(complaint.stateName, complaint.districtName) || complaint.districtName}</dd></div>}
               {complaint.stateName && <div><dt>State</dt><dd>{complaint.stateName}</dd></div>}
               {complaint.pincode && <div><dt>Pincode</dt><dd><span className="pill info">{complaint.pincode}</span></dd></div>}
               {complaint.address && <div><dt>Address</dt><dd>{complaint.address}</dd></div>}
